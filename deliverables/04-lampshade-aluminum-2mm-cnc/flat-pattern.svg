@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640mm" height="520mm" viewBox="0 0 640 520" lang="en">
+  <title>Lampshade 2mm aluminum flat pattern (schematic)</title>
+  <desc>Production geometry is indicative  verify in CAM. Material 640�300 mm body + E27 ring 198 mm OD.</desc>
+  <rect width="640" height="520" fill="#f2f2f2"/>
+  <style type="text/css"><![CDATA[
+    .cut { fill: none; stroke: #111; stroke-width: 0.35; }
+    .guide { fill: none; stroke: #888; stroke-width: 0.2; stroke-dasharray: 2 2; }
+    .anno { font-family: 'Noto Sans', Arial, sans-serif; font-size: 3.2px; fill: #222; }
+    .title { font-size: 5px; font-weight: 600; }
+    .dim { font-size: 2.8px; fill: #444; }
+  ]]></style>
+
+  <!-- Main blank -->
+  <rect x="0" y="0" width="640" height="300" class="cut"/>
+  <text x="8" y="14" class="anno title">Panel 640 � 300 mm � roll to �200 mm (check overlap)</text>
+  <text x="8" y="22" class="anno dim">Hook &amp; Drop: left slots ~2.3 mm, right hooks mate  adjust in CAD to machine tolerance.</text>
+
+  <!-- Left: slot hints (3�) -->
+  <g id="slots-left" class="cut">
+    <rect x="5" y="75" width="2.3" height="28"/>
+    <rect x="5" y="145" width="2.3" height="28"/>
+    <rect x="5" y="215" width="2.3" height="28"/>
+  </g>
+  <text x="12" y="92" class="anno dim">slots side (XH0)</text>
+
+  <!-- Right: hook tabs (schematic) -->
+  <g id="hooks-right" fill="#ddd" stroke="#111" stroke-width="0.35">
+    <path d="M 640 80 L 668 80 L 668 88 L 648 88 L 648 108 L 640 108 Z"/>
+    <path d="M 640 150 L 668 150 L 668 158 L 648 158 L 648 178 L 640 178 Z"/>
+    <path d="M 640 220 L 668 220 L 668 228 L 648 228 L 648 248 L 640 248 Z"/>
+  </g>
+  <text x="520" y="72" class="anno dim">hooks protrude  refine lengths in CAM</text>
+
+  <!-- Horizontal slots for E27 inner ring teeth (20 mm from bottom inner when rolled) -->
+  <g id="e27-body-slots" class="cut">
+    <rect x="180" y="276" width="15" height="2.2"/>
+    <rect x="312.5" y="276" width="15" height="2.2"/>
+    <rect x="445" y="276" width="15" height="2.2"/>
+  </g>
+  <text x="8" y="292" class="anno dim">3� 15�2.2 mm horiz. slots near bottom (H20 mm up when cylinder)  even spacing around circumference.</text>
+
+  <!-- Perforation note -->
+  <rect x="40" y="40" width="560" height="220" class="guide"/>
+  <text x="320" y="130" text-anchor="middle" class="anno title">LASER / CNC: outline &quot;հиԷѰ긼&quot; + your full glyph map</text>
+  <text x="320" y="140" text-anchor="middle" class="anno dim">Add bridges (e1.5 mm) on closed counters. Interior must be super-matte black after cut for projection.</text>
+
+  <!-- Separate ring piece -->
+  <g id="e27-ring" transform="translate(320 410)">
+    <circle cx="0" cy="0" r="99" class="cut"/>
+    <circle cx="0" cy="0" r="31" class="cut"/>
+    <text x="0" y="-108" text-anchor="middle" class="anno title">Inner ring �198 mm OD (3 teeth)</text>
+    <text x="0" y="-100" text-anchor="middle" class="anno dim">Teeth 5 mm engage body slots  place on same blank in CAM</text>
+    <!-- three tabs -->
+    <path d="M -4 -99 L 4 -99 L 4 -94 L -4 -94 Z" class="cut"/>
+    <path d="M 85.5 -49 L 90.5 -46.5 L 88 -42.5 L 82.5 -45 Z" class="cut"/>
+    <path d="M 85.5 49 L 90.5 46.5 L 88 42.5 L 82.5 45 Z" class="cut"/>
+  </g>
+</svg>

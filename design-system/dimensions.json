@@ -1,0 +1,6 @@
+{
+  "poster_b1_mm": { "width": 707, "height": 1000 },
+  "postcard_a4_landscape_mm": { "width": 297, "height": 210 },
+  "postcard_a4_portrait_mm": { "width": 210, "height": 297 },
+  "lampshade_flat_mm": { "width": 640, "height": 300 }
+}

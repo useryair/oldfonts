@@ -1,0 +1,27 @@
+{
+  "name": "מפת אהבה · וְאָהַבְתָּ",
+  "short_name": "מפת אהבה",
+  "description": "מפת אהבה רב-לשונית עם כתבים עתיקים, מיקוד והגדלה.",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e8e6e2",
+  "theme_color": "#e8e6e2",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

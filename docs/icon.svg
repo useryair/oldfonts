@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Ankh">
+  <rect width="512" height="512" rx="96" ry="96" fill="#e8e6e2"/>
+  <g fill="none" stroke="#a3704c" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="256" cy="170" rx="78" ry="92"/>
+    <path d="M256 262 L256 432"/>
+    <path d="M156 320 L356 320"/>
+  </g>
+</svg>
