@@ -156,21 +156,18 @@
     .card .word.loading { color: var(--muted); font-size: 0.9rem; font-style: italic; }
     .card .word.error { color: var(--err); font-size: 0.82rem; }
     .card .note { font-size: 0.62rem; color: var(--muted); line-height: 1.4; }
-    .card .actions { display: flex; gap: 0.35rem; margin-top: 0.15rem; }
+    .card .actions { display: flex; gap: 0.4rem; margin-top: 0.2rem; }
     .act {
-      font: inherit; font-size: 0.6rem; line-height: 1; cursor: pointer;
-      border: 1px solid var(--card-border); background: transparent; color: var(--muted);
-      padding: 0.3rem 0.55rem; border-radius: 999px;
-      display: inline-flex; align-items: center; gap: 0.2rem;
-      transition: border-color .15s, color .15s, background .15s, opacity .15s;
+      font: inherit; font-size: 0.68rem; line-height: 1; cursor: pointer;
+      border: 1px solid rgba(163,112,76,0.4); background: rgba(163,112,76,0.1);
+      color: var(--bronze-deep); font-weight: 600;
+      padding: 0.34rem 0.7rem; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 0.25rem;
+      transition: border-color .15s, color .15s, background .15s;
     }
-    .act:hover { border-color: var(--bronze); color: var(--bronze-deep); }
+    .act:hover { border-color: var(--bronze); background: rgba(163,112,76,0.2); }
     .act:active { transform: translateY(1px); }
-    .act.done { border-color: var(--bronze); color: var(--bronze-deep); background: rgba(163,112,76,0.09); }
-    .card.ancient .act { border-color: var(--card-ancient-border); }
-    /* Always visible, subtly, and fuller on hover/focus. */
-    .card .actions { opacity: 0.8; transition: opacity .15s; }
-    .card:hover .actions, .card:focus-within .actions { opacity: 1; }
+    .act.done { border-color: var(--bronze); background: rgba(163,112,76,0.28); }
 
     footer { text-align: center; font-size: 0.64rem; color: var(--muted); padding: 1.6rem 0.8rem 2.6rem; line-height: 1.6; }
     footer a { color: var(--bronze-deep); }
