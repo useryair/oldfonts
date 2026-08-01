@@ -174,7 +174,9 @@
     [hidden] { display: none !important; }
     .word .glyph { display: inline-block; width: 30px; height: 30px; vertical-align: middle; margin: 2px 3px; color: var(--bronze-deep); }
     .word .glyph-sp { display: inline-block; width: 16px; }
+    .word .glyph-sem { width: 34px; height: 42px; }
     .pop-word .glyph { width: 26px; height: 26px; }
+    .pop-word .glyph-sem { width: 30px; height: 38px; }
 
     /* Sticky bulk action bar */
     #bulk-bar { position: fixed; inset-block-end: 0.7rem; inset-inline: 0; display: flex; justify-content: center; z-index: 900; pointer-events: none; }
@@ -557,6 +559,40 @@
       return out;
     }
 
+    /* ---------- Flag semaphore — stick figure with two flags (front view) ----------
+       Table per anbg.gov.au (LH = signaler's left hand, drawn on the viewer's right).
+       Directions are absolute screen vectors, so each arm just points along one. */
+    var SEM_DIR = { N:[0,-1], NE:[0.7071,-0.7071], E:[1,0], SE:[0.7071,0.7071], S:[0,1], SW:[-0.7071,0.7071], W:[-1,0], NW:[-0.7071,-0.7071] };
+    var SEM = {
+      a:['S','SW'], b:['S','W'], c:['S','NW'], d:['S','N'], e:['NE','S'], f:['E','S'], g:['SE','S'],
+      h:['SW','W'], i:['SW','N'], j:['E','N'], k:['N','SW'], l:['NE','SW'], m:['E','SW'], n:['SE','SW'],
+      o:['NW','W'], p:['N','W'], q:['NE','W'], r:['E','W'], s:['SE','W'], t:['N','NW'], u:['NE','NW'],
+      v:['SE','N'], w:['E','NE'], x:['SE','NE'], y:['E','NW'], z:['E','SE']
+    };
+    function semaphoreGlyph(ch) {
+      var s = SEM[ch]; if (!s) return null;
+      var sx = 20, sy = 18, len = 13.5;
+      function arm(dir) {
+        var d = SEM_DIR[dir], ex = sx + d[0] * len, ey = sy + d[1] * len;
+        return '<line x1="' + sx + '" y1="' + sy + '" x2="' + ex.toFixed(1) + '" y2="' + ey.toFixed(1) + '"/>' +
+               '<rect x="' + (ex - 2.6).toFixed(1) + '" y="' + (ey - 2.6).toFixed(1) + '" width="5.2" height="5.2" fill="currentColor" stroke="none" transform="rotate(45 ' + ex.toFixed(1) + ' ' + ey.toFixed(1) + ')"/>';
+      }
+      return '<svg class="glyph glyph-sem" viewBox="0 0 40 50" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+        '<circle cx="20" cy="8" r="3.6"/>' +
+        '<line x1="20" y1="11.6" x2="20" y2="34"/>' +
+        '<line x1="20" y1="34" x2="13.5" y2="47"/><line x1="20" y1="34" x2="26.5" y2="47"/>' +
+        arm(s[0]) + arm(s[1]) + '</svg>';
+    }
+    function semaphoreSvg(text, source) {
+      var s = romanizeForCode(text, source), out = '';
+      for (var i = 0; i < s.length; i++) {
+        if (s[i] === ' ') { out += '<span class="glyph-sp"></span>'; continue; }
+        var g = semaphoreGlyph(s[i]);
+        if (g) out += g;
+      }
+      return out;
+    }
+
     /* ---------- Latin -> Hebrew consonants (route Latin input through Hebrew maps) ---------- */
     var LAT_HE_DI = { sh: 'ש', ch: 'ח', kh: 'ח', th: 'ת', ph: 'פ' };
     var LAT_HE = {
@@ -842,6 +878,8 @@
         kind: 'קוד · תעתיק', desc: 'קוד מוֹרְס (סמואל מורס, ~1840) — כל אות כרצף של נקודות (•) וקווים (—). קלאסי ומינימליסטי לקעקוע ולתכשיט. כאן לפי אותיות לטיניות (תעתיק, לא תרגום).' },
       { id: 'pigpen', he: 'פִּיגְפֶּן', tag: 'צופן', type: 'translit', script: 'pigpen', group: 'code', render: 'svg', svgFn: pigpenSvg, font: "inherit", dir: 'ltr', note: 'צופן מָסוֹני · גאומטרי',
         kind: 'צופן חזותי', desc: 'צופן פִּיגְפֶּן (הצופן המָסוֹני) — כל אות היא קטע מתוך רשת או X, לעיתים עם נקודה. גאומטרי, נקי ואהוב מאוד לקעקוע וללוגו. כאן לפי אותיות לטיניות (צופן, לא תרגום).' },
+      { id: 'semaphore', he: 'סֶמָפוֹר', tag: 'דגלים', type: 'translit', script: 'semaphore', group: 'code', render: 'svg', svgFn: semaphoreSvg, font: "inherit", dir: 'ltr', note: 'דגלי איתות · ימי',
+        kind: 'שפת דגלים חזותית', desc: 'סֶמָפוֹר — שפת איתות ימית: כל אות היא זוג זוויות של שתי זרועות עם דגלים. ויזואלי ומיוחד. כאן לפי אותיות לטיניות (איות, לא תרגום).' },
 
       { id: 'en', he: 'אנגלית', tag: 'תרגום', type: 'api', code: 'en', font: "'Noto Sans'", dir: 'ltr',
         kind: 'תרגום חי', desc: 'אנגלית · תרגום מכונה חי דרך MyMemory. עשוי להשתנות לפי הֶקְשֵׁר.' },
