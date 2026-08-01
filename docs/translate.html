@@ -653,11 +653,27 @@
       var skel = heSkeleton(heText);
       return skel.length >= 2 && latSkeleton(candidate) === skel;
     }
+    // Normalize a phrase for comparison: strip Hebrew niqqud/marks & punctuation,
+    // collapse whitespace. Used to tell whether a TM match is for the exact query
+    // or just a long sentence that happens to contain it.
+    function normWords(s) {
+      return String(s)
+        .replace(/[\u0591-\u05C7\u200E\u200F]/g, '')
+        .replace(/[.,;:!?׃־–—"'()\[\]]/g, ' ')
+        .trim().replace(/\s+/g, ' ');
+    }
+    function wordCount(s) { s = String(s).trim(); return s ? s.split(/\s+/).length : 0; }
 
     function computeResult(L, data, text, source) {
       var top = data && data.responseData && data.responseData.translatedText;
       if (top && /MYMEMORY WARNING|QUERY LENGTH LIMIT|LIMIT REACHED/i.test(top)) return { rate: true };
       var re = SCRIPT_RE[L.id];
+
+      // Guard against MyMemory returning a whole sentence: a single word should
+      // not map to a long phrase. Cap the acceptable length relative to the query.
+      var qNorm = normWords(text);
+      var srcWords = wordCount(qNorm) || 1;
+      var maxWords = Math.max(srcWords * 3, 4) + 2;
 
       // English target from a Hebrew source: MyMemory often returns a
       // transliteration ("Shalom") as the top match instead of a translation.
@@ -668,6 +684,7 @@
           var m = data.matches[j];
           var tr = m && m.translation;
           if (!tr || !re.test(tr) || isRomanizationOf(tr, text)) continue;
+          if (wordCount(tr) > maxWords) continue;
           var u = parseInt(m['usage-count'], 10) || 0;
           if (u > bestUsage) { bestUsage = u; best = tr; }
         }
@@ -675,11 +692,24 @@
       }
 
       var chosen = null;
-      if (top && re && re.test(top)) chosen = top;
+      // Trust the top MT result if it's in the target script and not a sentence.
+      if (top && re && re.test(top) && wordCount(top) <= maxWords) chosen = top;
+      // Otherwise scan the translation-memory matches, but only accept ones that
+      // are (a) in the target script, (b) a good/exact match for the query — not a
+      // long unrelated sentence that merely contains the word — and (c) not overly
+      // long. Pick the highest-scoring such match.
       if (!chosen && re && data && data.matches) {
+        var bestScore = -1;
         for (var i = 0; i < data.matches.length; i++) {
-          var tr = data.matches[i] && data.matches[i].translation;
-          if (tr && re.test(tr)) { chosen = tr; break; }
+          var mm = data.matches[i];
+          var mtr = mm && mm.translation;
+          if (!mtr || !re.test(mtr)) continue;
+          if (wordCount(mtr) > maxWords) continue;
+          var exact = normWords(mm.segment || '') === qNorm;
+          var score = parseFloat(mm.match) || 0;
+          if (!exact && score < 0.6) continue;
+          var s = exact ? 2 : score;
+          if (s > bestScore) { bestScore = s; chosen = mtr; }
         }
       }
       if (chosen) return { word: chosen, note: null };
