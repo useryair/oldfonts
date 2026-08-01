@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Noto+Sans+Hebrew&family=Noto+Sans&family=Noto+Sans+Arabic&family=Noto+Sans+Armenian&family=Noto+Sans+Georgian&family=Noto+Sans+Devanagari&family=Noto+Sans+SC&family=Noto+Sans+JP&family=Noto+Sans+KR&family=Noto+Sans+Ethiopic&family=Noto+Sans+Greek&family=Noto+Sans+Egyptian+Hieroglyphs&family=Noto+Sans+Ugaritic&family=Noto+Sans+Phoenician&family=Noto+Sans+Imperial+Aramaic&family=Noto+Sans+Palmyrene&family=Noto+Sans+Nabataean&family=Noto+Sans+Samaritan&family=Noto+Sans+Syriac&family=Noto+Sans+Old+South+Arabian&family=Noto+Sans+Runic&family=Noto+Sans+Ogham&family=Noto+Sans+Tifinagh&family=Noto+Sans+Old+Persian&family=Noto+Sans+Glagolitic&family=Noto+Sans+Cherokee&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Noto+Sans+Hebrew&family=Noto+Sans&family=Noto+Sans+Arabic&family=Noto+Sans+Armenian&family=Noto+Sans+Georgian&family=Noto+Sans+Devanagari&family=Noto+Sans+SC&family=Noto+Sans+JP&family=Noto+Sans+KR&family=Noto+Sans+Ethiopic&family=Noto+Sans+Greek&family=Noto+Sans+Egyptian+Hieroglyphs&family=Noto+Sans+Ugaritic&family=Noto+Sans+Phoenician&family=Noto+Sans+Imperial+Aramaic&family=Noto+Sans+Palmyrene&family=Noto+Sans+Nabataean&family=Noto+Sans+Samaritan&family=Noto+Sans+Syriac&family=Noto+Sans+Old+South+Arabian&family=Noto+Sans+Runic&family=Noto+Sans+Ogham&family=Noto+Sans+Tifinagh&family=Noto+Sans+Old+Persian&family=Noto+Sans+Glagolitic&family=Noto+Sans+Cherokee&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet"/>
   <style>
     :root {
       --ink: #2c2620;
@@ -249,6 +249,14 @@
       </div>
       <div class="grid" id="grid-modern"></div>
     </section>
+    <section>
+      <div class="section-head">
+        <span class="rule"></span>
+        <h2>קודים וסימנים<span class="count" id="count-code"></span></h2>
+        <span class="rule"></span>
+      </div>
+      <div class="grid" id="grid-code"></div>
+    </section>
   </main>
 
   <div id="lang-pop" hidden role="status" aria-live="polite">
@@ -442,6 +450,63 @@
       return out;
     }
 
+    /* ---------- Braille & Morse (codes, not scripts) ----------
+       Both work best from letters with vowels, so English input is used as-is and
+       Hebrew is first romanized letter-by-letter (best-effort, honest note). */
+    var HE2LAT = {
+      'א': '', 'ב': 'b', 'ג': 'g', 'ד': 'd', 'ה': 'h', 'ו': 'v', 'ז': 'z',
+      'ח': 'h', 'ט': 't', 'י': 'y', 'כ': 'k', 'ך': 'k', 'ל': 'l', 'מ': 'm',
+      'ם': 'm', 'נ': 'n', 'ן': 'n', 'ס': 's', 'ע': '', 'פ': 'p', 'ף': 'p',
+      'צ': 'c', 'ץ': 'c', 'ק': 'k', 'ר': 'r', 'ש': 's', 'ת': 't'
+    };
+    function romanizeForCode(text, source) {
+      if (source === 'he') {
+        text = String(text).replace(HE_MARKS, '');
+        var o = '';
+        for (var i = 0; i < text.length; i++) {
+          var c = text[i];
+          if (c === ' ') o += ' ';
+          else if (HE2LAT.hasOwnProperty(c)) o += HE2LAT[c];
+        }
+        return o.toLowerCase();
+      }
+      return String(text).toLowerCase();
+    }
+    var BRAILLE = {
+      a:0x2801,b:0x2803,c:0x2809,d:0x2819,e:0x2811,f:0x280B,g:0x281B,h:0x2813,i:0x280A,
+      j:0x281A,k:0x2805,l:0x2807,m:0x280D,n:0x281D,o:0x2815,p:0x280F,q:0x281F,r:0x2817,
+      s:0x280E,t:0x281E,u:0x2825,v:0x2827,w:0x283A,x:0x282D,y:0x283D,z:0x2835,
+      '1':0x2801,'2':0x2803,'3':0x2809,'4':0x2819,'5':0x2811,'6':0x280B,'7':0x281B,'8':0x2813,'9':0x280A,'0':0x281A
+    };
+    function translitBraille(text, source) {
+      var s = romanizeForCode(text, source), out = '';
+      for (var i = 0; i < s.length; i++) {
+        var ch = s[i];
+        if (ch === ' ') { out += '\u2800 '; continue; }
+        if (BRAILLE[ch] != null) out += cp(BRAILLE[ch]);
+      }
+      return out.replace(/^[\s\u2800]+|[\s\u2800]+$/g, '');
+    }
+    var MORSE = {
+      a:'.-',b:'-...',c:'-.-.',d:'-..',e:'.',f:'..-.',g:'--.',h:'....',i:'..',j:'.---',
+      k:'-.-',l:'.-..',m:'--',n:'-.',o:'---',p:'.--.',q:'--.-',r:'.-.',s:'...',t:'-',
+      u:'..-',v:'...-',w:'.--',x:'-..-',y:'-.--',z:'--..',
+      '1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.','0':'-----'
+    };
+    function translitMorse(text, source) {
+      var words = romanizeForCode(text, source).split(' ');
+      var outWords = [];
+      for (var w = 0; w < words.length; w++) {
+        var codes = [];
+        for (var i = 0; i < words[w].length; i++) {
+          var m = MORSE[words[w][i]];
+          if (m) codes.push(m.replace(/\./g, '\u2022').replace(/-/g, '\u2014'));
+        }
+        if (codes.length) outWords.push(codes.join(' '));
+      }
+      return outWords.join('  /  ');
+    }
+
     /* ---------- Latin -> Hebrew consonants (route Latin input through Hebrew maps) ---------- */
     var LAT_HE_DI = { sh: 'ש', ch: 'ח', kh: 'ח', th: 'ת', ph: 'פ' };
     var LAT_HE = {
@@ -500,6 +565,8 @@
     function transliterate(text, source, scriptId) {
       var heb = (source === 'he') ? text.replace(HE_MARKS, '') : latinToHebrew(text);
       if (scriptId === 'cherokee') return translitCherokeeHe(heb);
+      if (scriptId === 'braille') return translitBraille(text, source);
+      if (scriptId === 'morse') return translitMorse(text, source);
       var spaceCh = (SCRIPT_SPACE[scriptId] != null) ? cp(SCRIPT_SPACE[scriptId]) : ' ';
       var out = '';
       for (var i = 0; i < heb.length; i++) {
@@ -712,6 +779,11 @@
       { id: 'cherokee', he: 'צֶ׳רוֹקִי', tag: 'תעתיק', type: 'translit', script: 'cherokee', font: "'Noto Sans Cherokee'", dir: 'ltr', ancient: true, note: 'ילידי־אמריקאי · המאה ה־19',
         kind: 'כתב ילידי־אמריקאי · תעתיק', desc: 'צֶ׳רוֹקִי — סִילַבַּרִי (כתב הברות) שהמציא סֶקוֹיָה עבור שפת הצֶ׳רוֹקִי (~1820). כתב ילידי־אמריקאי, לא עתיק. כל סימן הוא הברה (עיצור+תנועה). ' + TRANSLIT_NOTE },
 
+      { id: 'braille', he: 'בְּרַיְל', tag: 'קוד', type: 'translit', script: 'braille', group: 'code', font: "'Noto Sans Symbols 2'", dir: 'ltr', note: 'כתב מישוש · נגישות',
+        kind: 'קוד · תעתיק', desc: 'בְּרַיְל — כתב מישוש לעיוורים (לוּאִי בְּרַיְל, 1824). כל אות היא תבנית נקודות בתא 2×3. אהוב מאוד לתכשיטים ולקעקועים אישיים. כאן לפי אותיות לטיניות (תעתיק, לא תרגום).' },
+      { id: 'morse', he: 'מוֹרְס', tag: 'קוד', type: 'translit', script: 'morse', group: 'code', font: "monospace", dir: 'ltr', note: 'נקודות וקווים',
+        kind: 'קוד · תעתיק', desc: 'קוד מוֹרְס (סמואל מורס, ~1840) — כל אות כרצף של נקודות (•) וקווים (—). קלאסי ומינימליסטי לקעקוע ולתכשיט. כאן לפי אותיות לטיניות (תעתיק, לא תרגום).' },
+
       { id: 'en', he: 'אנגלית', tag: 'תרגום', type: 'api', code: 'en', font: "'Noto Sans'", dir: 'ltr',
         kind: 'תרגום חי', desc: 'אנגלית · תרגום מכונה חי דרך MyMemory. עשוי להשתנות לפי הֶקְשֵׁר.' },
       { id: 'ar', he: 'ערבית', tag: 'תרגום', type: 'api', code: 'ar', font: "'Noto Sans Arabic'", dir: 'rtl',
@@ -737,10 +809,11 @@
     /* ---------- build cards ---------- */
     var gridAncient = document.getElementById('grid-ancient');
     var gridModern = document.getElementById('grid-modern');
+    var gridCode = document.getElementById('grid-code');
     var cardEls = {};
-    var nAncient = 0, nModern = 0;
+    var nAncient = 0, nModern = 0, nCode = 0;
     LANGS.forEach(function (L) {
-      var isModern = (L.type === 'api');
+      var group = L.group || (L.type === 'api' ? 'modern' : 'ancient');
       var card = document.createElement('div');
       card.className = 'card' + (L.ancient ? ' ancient' : '') + (L.type === 'anchor' ? ' anchor' : '');
       var lang = document.createElement('div');
@@ -783,8 +856,9 @@
       actions.appendChild(btnShare);
       card.appendChild(actions);
 
-      (isModern ? gridModern : gridAncient).appendChild(card);
-      if (isModern) { nModern++; } else { nAncient++; }
+      var grid = (group === 'modern') ? gridModern : (group === 'code') ? gridCode : gridAncient;
+      grid.appendChild(card);
+      if (group === 'modern') { nModern++; } else if (group === 'code') { nCode++; } else { nAncient++; }
       cardEls[L.id] = { card: card, word: word, lang: L, note: note, baseNote: L.note || '', selBtn: btnSel };
 
       card.addEventListener('mouseenter', function (e) { showPop(L, this, e); });
@@ -797,6 +871,7 @@
     });
     document.getElementById('count-ancient').textContent = ' · ' + nAncient;
     document.getElementById('count-modern').textContent = ' · ' + nModern;
+    document.getElementById('count-code').textContent = ' · ' + nCode;
 
     /* ---------- explanation popup ---------- */
     var pop = document.getElementById('lang-pop');
