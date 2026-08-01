@@ -304,6 +304,92 @@
       return out;
     }
 
+    /* ================= modern-script fallback for untranslatable names =================
+       When live translation returns a Latin string for a non-Latin target (typical for
+       proper names), spell the name phonetically in that script using the API's own
+       romanization (which conveniently carries vowels). Best-effort. */
+    function looksLatin(s) {
+      return /[A-Za-z]/.test(s) && !/[^\u0000-\u02AF]/.test(s);
+    }
+    function isVowel(c) { return c === 'a' || c === 'e' || c === 'i' || c === 'o' || c === 'u'; }
+
+    // Alphabetic scripts (Greek / Armenian / Georgian): straight char map + digraphs.
+    function translitAlpha(latin, di, map, finalSigma) {
+      var s = latin.toLowerCase(), out = '';
+      for (var i = 0; i < s.length; i++) {
+        var ch = s[i];
+        if (!/[a-z]/.test(ch)) { out += (ch === ' ' ? ' ' : ''); continue; }
+        var two = s.substr(i, 2);
+        if (di[two] != null) { out += di[two]; i++; continue; }
+        if (map[ch] != null) out += map[ch];
+      }
+      if (finalSigma) out = out.replace(/\u03C3(?=\s|$)/g, '\u03C2');
+      return out;
+    }
+    var GK_DI = { ph: 'φ', th: 'θ', ch: 'χ', ps: 'ψ', kh: 'χ' };
+    var GK = { a:'α',b:'β',c:'κ',d:'δ',e:'ε',f:'φ',g:'γ',h:'',i:'ι',j:'ι',k:'κ',l:'λ',m:'μ',n:'ν',o:'ο',p:'π',q:'κ',r:'ρ',s:'σ',t:'τ',u:'υ',v:'β',w:'ω',x:'ξ',y:'υ',z:'ζ' };
+    var AR_DI = { sh:'շ', ch:'չ', ts:'ծ', dz:'ձ', gh:'ղ', ph:'փ', th:'թ', kh:'խ', zh:'ժ' };
+    var AR = { a:'ա',b:'բ',c:'ց',d:'դ',e:'ե',f:'ֆ',g:'գ',h:'հ',i:'ի',j:'ջ',k:'կ',l:'լ',m:'մ',n:'ն',o:'ո',p:'պ',q:'ք',r:'ր',s:'ս',t:'տ',u:'ու',v:'վ',w:'վ',x:'խ',y:'յ',z:'զ' };
+    var GE_DI = { sh:'შ', ch:'ჩ', ts:'ც', dz:'ძ', gh:'ღ', kh:'ხ', th:'თ', zh:'ჟ' };
+    var GE = { a:'ა',b:'ბ',c:'კ',d:'დ',e:'ე',f:'ფ',g:'გ',h:'ჰ',i:'ი',j:'ჯ',k:'კ',l:'ლ',m:'მ',n:'ნ',o:'ო',p:'პ',q:'ქ',r:'რ',s:'ს',t:'თ',u:'უ',v:'ვ',w:'ვ',x:'ხ',y:'ი',z:'ზ' };
+
+    // Devanagari (abugida): a consonant carries the following vowel as a matra.
+    var DV_CONS_DI = { sh:'श', ch:'च', th:'थ', ph:'फ', kh:'ख', gh:'घ', bh:'भ', dh:'ध', jh:'झ' };
+    var DV_CONS = { k:'क',g:'ग',j:'ज',t:'त',d:'द',n:'न',p:'प',b:'ब',m:'म',y:'य',r:'र',l:'ल',v:'व',w:'व',s:'स',h:'ह',c:'क',f:'फ',q:'क',z:'ज़' };
+    var DV_MATRA = { a:'', e:'\u0947', i:'\u093F', o:'\u094B', u:'\u0941' };
+    var DV_INDEP = { a:'अ', e:'ए', i:'इ', o:'ओ', u:'उ' };
+    var DV_VIRAMA = '\u094D';
+    function translitDevanagari(latin) {
+      var s = latin.toLowerCase(), out = '';
+      for (var i = 0; i < s.length; i++) {
+        var ch = s[i];
+        if (!/[a-z]/.test(ch)) { out += (ch === ' ' ? ' ' : ''); continue; }
+        var two = s.substr(i, 2), cons = null, adv = 0;
+        if (DV_CONS_DI[two] != null) { cons = DV_CONS_DI[two]; adv = 2; }
+        else if (DV_CONS[ch] != null) { cons = DV_CONS[ch]; adv = 1; }
+        if (cons != null) {
+          var nx = s[i + adv];
+          if (nx && isVowel(nx)) { out += cons + DV_MATRA[nx]; i += adv; }
+          else { out += cons + DV_VIRAMA; i += adv - 1; }
+          continue;
+        }
+        if (isVowel(ch)) out += DV_INDEP[ch];
+      }
+      return out;
+    }
+
+    // Ethiopic (Ge'ez syllabary): base (1st order) codepoint + vowel-order offset.
+    var ET_CONS_DI = { sh: 0x1238, ch: 0x1278, zh: 0x12E0 };
+    var ET_CONS = { h:0x1200,l:0x1208,m:0x1218,r:0x1228,s:0x1230,q:0x1240,b:0x1260,v:0x1268,t:0x1270,n:0x1290,k:0x12A8,w:0x12C8,z:0x12D8,y:0x12E8,d:0x12F0,j:0x1300,g:0x1308,f:0x1348,p:0x1350,c:0x12A8,x:0x12A8 };
+    var ET_ORDER = { a: 3, e: 4, i: 2, o: 6, u: 1 };
+    var ET_ALEF = 0x12A0;
+    function translitEthiopic(latin) {
+      var s = latin.toLowerCase(), out = '';
+      for (var i = 0; i < s.length; i++) {
+        var ch = s[i];
+        if (!/[a-z]/.test(ch)) { out += (ch === ' ' ? ' ' : ''); continue; }
+        var two = s.substr(i, 2), base = null, adv = 0;
+        if (ET_CONS_DI[two] != null) { base = ET_CONS_DI[two]; adv = 2; }
+        else if (ET_CONS[ch] != null) { base = ET_CONS[ch]; adv = 1; }
+        if (base != null) {
+          var nx = s[i + adv];
+          if (nx && ET_ORDER[nx] != null) { out += cp(base + ET_ORDER[nx]); i += adv; }
+          else { out += cp(base + 5); i += adv - 1; } // 6th order = vowelless
+          continue;
+        }
+        if (isVowel(ch)) out += cp(ET_ALEF + ET_ORDER[ch]);
+      }
+      return out;
+    }
+
+    var FALLBACK = {
+      el: function (s) { return translitAlpha(s, GK_DI, GK, true); },
+      hy: function (s) { return translitAlpha(s, AR_DI, AR, false); },
+      ka: function (s) { return translitAlpha(s, GE_DI, GE, false); },
+      hi: translitDevanagari,
+      am: translitEthiopic
+    };
+
     /* ---------- language configuration ---------- */
     // type: 'anchor' (source echo) | 'translit' (ancient script) | 'api' (live translate)
     var TRANSLIT_NOTE = 'תעתיק עיצורי (best-effort) — מאיית את צלילי המילה באותיות הכתב, לא מתרגם משמעות.';
@@ -373,14 +459,12 @@
       word.setAttribute('dir', L.dir);
       card.appendChild(lang);
       card.appendChild(word);
-      if (L.note) {
-        var note = document.createElement('div');
-        note.className = 'note';
-        note.textContent = L.note;
-        card.appendChild(note);
-      }
+      var note = document.createElement('div');
+      note.className = 'note';
+      if (L.note) { note.textContent = L.note; } else { note.hidden = true; }
+      card.appendChild(note);
       grid.appendChild(card);
-      cardEls[L.id] = { card: card, word: word, lang: L };
+      cardEls[L.id] = { card: card, word: word, lang: L, note: note, baseNote: L.note || '' };
 
       card.addEventListener('mouseenter', function (e) { showPop(L, this, e); });
       card.addEventListener('mousemove', function (e) { positionPop(e); });
@@ -394,7 +478,11 @@
       var word = cardEls[L.id].word;
       pop.querySelector('.pop-title').innerHTML =
         L.he + '<span class="pop-kind">' + (L.kind || '') + '</span>';
-      pop.querySelector('.pop-desc').textContent = L.desc || '';
+      var noteEl = cardEls[L.id].note;
+      var extra = (noteEl && !noteEl.hidden && noteEl.textContent &&
+                   noteEl.textContent !== (cardEls[L.id].baseNote || '')) ?
+                   '  ·  ' + noteEl.textContent : '';
+      pop.querySelector('.pop-desc').textContent = (L.desc || '') + extra;
       var wEl = pop.querySelector('.pop-word');
       wEl.style.fontFamily = word.style.fontFamily;
       wEl.setAttribute('dir', L.dir);
@@ -428,26 +516,75 @@
     var apiCache = {};
     var currentToken = 0;
 
-    function translateApi(text, source, target, token, wordEl) {
-      var key = source + '|' + target + '|' + text;
-      if (apiCache[key] != null) { setWord(wordEl, apiCache[key], null); return; }
+    // Which Unicode range each target language's script occupies — used to pick
+    // the MyMemory match that is actually written in the target script (avoids
+    // noisy translation-memory hits that come back in the wrong language).
+    var SCRIPT_RE = {
+      en: /[A-Za-z]/,
+      ar: /[\u0600-\u06FF]/,
+      el: /[\u0370-\u03FF]/,
+      hi: /[\u0900-\u097F]/,
+      zh: /[\u3400-\u9FFF]/,
+      ja: /[\u3040-\u30FF\u3400-\u9FFF]/,
+      ko: /[\uAC00-\uD7A3]/,
+      hy: /[\u0530-\u058F]/,
+      ka: /[\u10A0-\u10FF]/,
+      am: /[\u1200-\u137F]/
+    };
+
+    function computeResult(L, data) {
+      var top = data && data.responseData && data.responseData.translatedText;
+      if (top && /MYMEMORY WARNING|QUERY LENGTH LIMIT|LIMIT REACHED/i.test(top)) return { rate: true };
+      var re = SCRIPT_RE[L.id];
+      var chosen = null;
+      if (top && re && re.test(top)) chosen = top;
+      if (!chosen && re && data && data.matches) {
+        for (var i = 0; i < data.matches.length; i++) {
+          var tr = data.matches[i] && data.matches[i].translation;
+          if (tr && re.test(tr)) { chosen = tr; break; }
+        }
+      }
+      if (chosen) return { word: chosen, note: null };
+      // No candidate in the target script: fall back to a phonetic transliteration
+      // of the (romanized) result for scripts that support it.
+      if (top && FALLBACK[L.id] && looksLatin(top)) {
+        var trx = FALLBACK[L.id](top);
+        if (trx) return { word: trx, note: '≈ תעתיק פונטי — לא ניתן לתרגום (שם/מילה)' };
+      }
+      if (top) return { word: top, note: null };
+      return { empty: true };
+    }
+
+    function applyResult(L, res) {
+      setNote(L.id, res.note || null);
+      setWord(cardEls[L.id].word, res.word, null);
+    }
+
+    function translateApi(text, source, L, token) {
+      var wordEl = cardEls[L.id].word;
+      var key = source + '|' + L.code + '|' + text;
+      if (apiCache[key] != null) { applyResult(L, apiCache[key]); return; }
       var url = 'https://api.mymemory.translated.net/get?q=' +
-        encodeURIComponent(text) + '&langpair=' + encodeURIComponent(source + '|' + target);
+        encodeURIComponent(text) + '&langpair=' + encodeURIComponent(source + '|' + L.code);
       fetch(url).then(function (r) { return r.json(); }).then(function (data) {
         if (token !== currentToken) return; // stale
-        var t = data && data.responseData && data.responseData.translatedText;
-        if (!t || (data.responseStatus && data.responseStatus !== 200 && data.responseStatus !== '200')) {
-          if (data && /MYMEMORY WARNING|QUERY LENGTH LIMIT|LIMIT REACHED/i.test(t || '')) {
-            setWord(wordEl, '', 'הוגבל קצב הבקשות — נסו שוב עוד רגע');
-            return;
-          }
-        }
-        if (t) { apiCache[key] = t; setWord(wordEl, t, null); }
-        else setWord(wordEl, '', 'לא נמצא תרגום');
+        var res = computeResult(L, data);
+        if (res.rate) { setWord(wordEl, '', 'הוגבל קצב הבקשות — נסו שוב עוד רגע'); return; }
+        if (res.empty) { setWord(wordEl, '', 'לא נמצא תרגום'); return; }
+        apiCache[key] = res;
+        applyResult(L, res);
       }).catch(function () {
         if (token !== currentToken) return;
         setWord(wordEl, '', 'שגיאת רשת');
       });
+    }
+
+    function setNote(id, text) {
+      var c = cardEls[id];
+      if (!c || !c.note) return;
+      if (text) { c.note.textContent = text; c.note.hidden = false; }
+      else if (c.baseNote) { c.note.textContent = c.baseNote; c.note.hidden = false; }
+      else { c.note.textContent = ''; c.note.hidden = true; }
     }
 
     function setWord(el, text, errMsg) {
@@ -488,9 +625,10 @@
           return;
         }
         if (L.type === 'api') {
-          if (L.code === source) { setWord(el, text, null); return; }
+          if (L.code === source) { setNote(L.id, null); setWord(el, text, null); return; }
+          setNote(L.id, null);
           setLoading(el);
-          translateApi(text, source, L.code, token, el);
+          translateApi(text, source, L, token);
         }
       });
     }
