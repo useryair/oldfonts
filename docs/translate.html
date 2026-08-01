@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Noto+Sans+Hebrew&family=Noto+Sans&family=Noto+Sans+Arabic&family=Noto+Sans+Armenian&family=Noto+Sans+Georgian&family=Noto+Sans+Devanagari&family=Noto+Sans+SC&family=Noto+Sans+JP&family=Noto+Sans+KR&family=Noto+Sans+Ethiopic&family=Noto+Sans+Greek&family=Noto+Sans+Egyptian+Hieroglyphs&family=Noto+Sans+Ugaritic&family=Noto+Sans+Phoenician&family=Noto+Sans+Imperial+Aramaic&family=Noto+Sans+Palmyrene&family=Noto+Sans+Nabataean&family=Noto+Sans+Samaritan&family=Noto+Sans+Syriac&family=Noto+Sans+Old+South+Arabian&family=Noto+Sans+Runic&family=Noto+Sans+Ogham&family=Noto+Sans+Tifinagh&family=Noto+Sans+Old+Persian&family=Noto+Sans+Glagolitic&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Noto+Sans+Hebrew&family=Noto+Sans&family=Noto+Sans+Arabic&family=Noto+Sans+Armenian&family=Noto+Sans+Georgian&family=Noto+Sans+Devanagari&family=Noto+Sans+SC&family=Noto+Sans+JP&family=Noto+Sans+KR&family=Noto+Sans+Ethiopic&family=Noto+Sans+Greek&family=Noto+Sans+Egyptian+Hieroglyphs&family=Noto+Sans+Ugaritic&family=Noto+Sans+Phoenician&family=Noto+Sans+Imperial+Aramaic&family=Noto+Sans+Palmyrene&family=Noto+Sans+Nabataean&family=Noto+Sans+Samaritan&family=Noto+Sans+Syriac&family=Noto+Sans+Old+South+Arabian&family=Noto+Sans+Runic&family=Noto+Sans+Ogham&family=Noto+Sans+Tifinagh&family=Noto+Sans+Old+Persian&family=Noto+Sans+Glagolitic&family=Noto+Sans+Cherokee&display=swap" rel="stylesheet"/>
   <style>
     :root {
       --ink: #2c2620;
@@ -170,6 +170,8 @@
     .act.done { border-color: var(--bronze); background: rgba(163,112,76,0.28); }
     .act.sel.on { background: var(--bronze); color: #fff8ef; border-color: var(--bronze-deep); }
     .card.selected { border-color: var(--bronze); box-shadow: 0 0 0 2px var(--bronze), 0 8px 20px var(--shadow); }
+
+    [hidden] { display: none !important; }
 
     /* Sticky bulk action bar */
     #bulk-bar { position: fixed; inset-block-end: 0.7rem; inset-inline: 0; display: flex; justify-content: center; z-index: 900; pointer-events: none; }
@@ -397,6 +399,49 @@
       'ק': 0x2C0D, 'ר': 0x2C13, 'ש': 0x2C1E, 'ת': 0x2C15
     };
 
+    /* ---------- Cherokee syllabary (U+13A0..) — CV syllables, needs vowels ----------
+       19th-century indigenous-American script (Sequoyah). Best-effort: each Hebrew
+       consonant becomes a Cherokee Ca syllable; a following mater lectionis (ו/י/א)
+       sets the vowel. Cherokee lacks some sounds, so nearest series is used. */
+    var CHER = {
+      V:  { a:0x13A0,e:0x13A1,i:0x13A2,o:0x13A3,u:0x13A4 },
+      G:  { a:0x13A6,e:0x13A8,i:0x13A9,o:0x13AA,u:0x13AB },
+      H:  { a:0x13AD,e:0x13AE,i:0x13AF,o:0x13B0,u:0x13B1 },
+      L:  { a:0x13B3,e:0x13B4,i:0x13B5,o:0x13B6,u:0x13B7 },
+      M:  { a:0x13B9,e:0x13BA,i:0x13BB,o:0x13BC,u:0x13BD },
+      N:  { a:0x13BE,e:0x13C1,i:0x13C2,o:0x13C3,u:0x13C4 },
+      QU: { a:0x13C6,e:0x13C7,i:0x13C8,o:0x13C9,u:0x13CA },
+      S:  { a:0x13CC,e:0x13CE,i:0x13CF,o:0x13D0,u:0x13D1 },
+      D:  { a:0x13D3,e:0x13D5,i:0x13D7,o:0x13D9,u:0x13DA },
+      T:  { a:0x13D4,e:0x13D6,i:0x13D8,o:0x13D9,u:0x13DA },
+      TS: { a:0x13E3,e:0x13E4,i:0x13E5,o:0x13E6,u:0x13E7 },
+      W:  { a:0x13E9,e:0x13EA,i:0x13EB,o:0x13EC,u:0x13ED },
+      Y:  { a:0x13EF,e:0x13F0,i:0x13F1,o:0x13F2,u:0x13F3 }
+    };
+    var HE_CHER_SERIES = {
+      'ב':'W', 'ג':'G', 'ד':'D', 'ה':'H', 'ז':'TS', 'ח':'H', 'ט':'T', 'כ':'G',
+      'ל':'L', 'מ':'M', 'נ':'N', 'ס':'S', 'פ':'W', 'צ':'TS', 'ק':'G', 'ר':'L',
+      'ש':'S', 'ת':'T'
+    };
+    var HE_CHER_VOWEL = { 'א':'a', 'ע':'a', 'ו':'u', 'י':'i' };
+    function translitCherokeeHe(heb) {
+      var out = '';
+      for (var i = 0; i < heb.length; i++) {
+        var ch = HE_FINAL[heb[i]] || heb[i];
+        if (ch === ' ') { out += ' '; continue; }
+        var series = HE_CHER_SERIES[ch];
+        if (series) {
+          var v = 'a', nx = heb[i + 1];
+          if (nx && HE_CHER_VOWEL[nx] != null && HE_CHER_SERIES[nx] == null) { v = HE_CHER_VOWEL[nx]; i++; }
+          var tbl = CHER[series];
+          out += cp(tbl[v] != null ? tbl[v] : tbl.a);
+        } else if (HE_CHER_VOWEL[ch] != null) {
+          out += cp(CHER.V[HE_CHER_VOWEL[ch]]);
+        }
+      }
+      return out;
+    }
+
     /* ---------- Latin -> Hebrew consonants (route Latin input through Hebrew maps) ---------- */
     var LAT_HE_DI = { sh: 'ש', ch: 'ח', kh: 'ח', th: 'ת', ph: 'פ' };
     var LAT_HE = {
@@ -454,6 +499,7 @@
 
     function transliterate(text, source, scriptId) {
       var heb = (source === 'he') ? text.replace(HE_MARKS, '') : latinToHebrew(text);
+      if (scriptId === 'cherokee') return translitCherokeeHe(heb);
       var spaceCh = (SCRIPT_SPACE[scriptId] != null) ? cp(SCRIPT_SPACE[scriptId]) : ' ';
       var out = '';
       for (var i = 0; i < heb.length; i++) {
@@ -663,6 +709,8 @@
         kind: 'כתב עתיק · קירוב', desc: 'כתב היתדות הפרסי־העתיק מכתובות דָּרְיָוֶשׁ בפֶּרְסֶפּוֹלִיס (~525 לפנה״ס). טריזים מונומנטליים. כתב חצי־הברתי (כל סימן = עיצור+תנועה), ולכן זהו קירוב פונטי. ' + TRANSLIT_NOTE },
       { id: 'glagolitic', he: 'גלגוליטי', tag: 'תעתיק', type: 'translit', script: 'glagolitic', font: "'Noto Sans Glagolitic'", dir: 'ltr', ancient: true, note: 'סלאבי עתיק',
         kind: 'כתב עתיק · תעתיק', desc: 'גלגוליטי — האלפבית הסלאבי העתיק ביותר, שחיבר הקדוש קִירִילוֹס (~863 לספירה). צורות עגולות ומעוטרות עם מראה כמעט מיסטי. ' + TRANSLIT_NOTE },
+      { id: 'cherokee', he: 'צֶ׳רוֹקִי', tag: 'תעתיק', type: 'translit', script: 'cherokee', font: "'Noto Sans Cherokee'", dir: 'ltr', ancient: true, note: 'ילידי־אמריקאי · המאה ה־19',
+        kind: 'כתב ילידי־אמריקאי · תעתיק', desc: 'צֶ׳רוֹקִי — סִילַבַּרִי (כתב הברות) שהמציא סֶקוֹיָה עבור שפת הצֶ׳רוֹקִי (~1820). כתב ילידי־אמריקאי, לא עתיק. כל סימן הוא הברה (עיצור+תנועה). ' + TRANSLIT_NOTE },
 
       { id: 'en', he: 'אנגלית', tag: 'תרגום', type: 'api', code: 'en', font: "'Noto Sans'", dir: 'ltr',
         kind: 'תרגום חי', desc: 'אנגלית · תרגום מכונה חי דרך MyMemory. עשוי להשתנות לפי הֶקְשֵׁר.' },
