@@ -175,8 +175,10 @@
     .word .glyph { display: inline-block; width: 30px; height: 30px; vertical-align: middle; margin: 2px 3px; color: var(--bronze-deep); }
     .word .glyph-sp { display: inline-block; width: 16px; }
     .word .glyph-sem { width: 34px; height: 42px; }
+    .word .asl { width: 42px; height: 52px; object-fit: contain; background: #fff; border-radius: 8px; padding: 3px 4px; margin: 3px; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12); }
     .pop-word .glyph { width: 26px; height: 26px; }
     .pop-word .glyph-sem { width: 30px; height: 38px; }
+    .pop-word .asl { width: 36px; height: 46px; }
 
     /* Sticky bulk action bar */
     #bulk-bar { position: fixed; inset-block-end: 0.7rem; inset-inline: 0; display: flex; justify-content: center; z-index: 900; pointer-events: none; }
@@ -593,6 +595,17 @@
       return out;
     }
 
+    /* ---------- ASL fingerspelling — public-domain hand images (wpclipart.com) ---------- */
+    function aslSvg(text, source) {
+      var s = romanizeForCode(text, source), out = '';
+      for (var i = 0; i < s.length; i++) {
+        var ch = s[i];
+        if (ch === ' ') { out += '<span class="glyph-sp"></span>'; continue; }
+        if (ch >= 'a' && ch <= 'z') out += '<img class="glyph asl" src="asl/' + ch + '.svg" alt="' + ch + '" loading="lazy"/>';
+      }
+      return out;
+    }
+
     /* ---------- Latin -> Hebrew consonants (route Latin input through Hebrew maps) ---------- */
     var LAT_HE_DI = { sh: 'ש', ch: 'ח', kh: 'ח', th: 'ת', ph: 'פ' };
     var LAT_HE = {
@@ -880,6 +893,8 @@
         kind: 'צופן חזותי', desc: 'צופן פִּיגְפֶּן (הצופן המָסוֹני) — כל אות היא קטע מתוך רשת או X, לעיתים עם נקודה. גאומטרי, נקי ואהוב מאוד לקעקוע וללוגו. כאן לפי אותיות לטיניות (צופן, לא תרגום).' },
       { id: 'semaphore', he: 'סֶמָפוֹר', tag: 'דגלים', type: 'translit', script: 'semaphore', group: 'code', render: 'svg', svgFn: semaphoreSvg, font: "inherit", dir: 'ltr', note: 'דגלי איתות · ימי',
         kind: 'שפת דגלים חזותית', desc: 'סֶמָפוֹר — שפת איתות ימית: כל אות היא זוג זוויות של שתי זרועות עם דגלים. ויזואלי ומיוחד. כאן לפי אותיות לטיניות (איות, לא תרגום).' },
+      { id: 'asl', he: 'שפת סימנים (ASL)', tag: 'ידיים', type: 'translit', script: 'asl', group: 'code', render: 'svg', svgFn: aslSvg, font: "inherit", dir: 'ltr', note: 'איות באצבעות · אמריקאי',
+        kind: 'איות באצבעות', desc: 'איות באצבעות בשפת הסימנים האמריקאית (ASL) — כל אות מיוצגת בכף היד. זהו איות שם אות‑אחר‑אות (fingerspelling), ולא תרגום לשפת סימנים מלאה (שהיא תנועה במרחב). איורי הידיים: wpclipart.com (נחלת הכלל).' },
 
       { id: 'en', he: 'אנגלית', tag: 'תרגום', type: 'api', code: 'en', font: "'Noto Sans'", dir: 'ltr',
         kind: 'תרגום חי', desc: 'אנגלית · תרגום מכונה חי דרך MyMemory. עשוי להשתנות לפי הֶקְשֵׁר.' },
@@ -987,7 +1002,7 @@
       if (word.classList.contains('error')) {
         wEl.className = 'pop-word error';
         wEl.textContent = word.textContent;
-      } else if (word.querySelector && word.querySelector('svg')) {
+      } else if (word.querySelector && word.querySelector('svg, img')) {
         wEl.className = 'pop-word';
         wEl.innerHTML = word.innerHTML;
       } else {
