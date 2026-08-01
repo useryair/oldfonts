@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>מתרגם וְאָהַבְתָּ · מפת אהבה חיה</title>
+  <meta name="description" content="הקלידו מילה בעברית או אנגלית וקבלו אותה בשפות מודרניות (תרגום חי) ובכתבים עתיקים — אוגריתית ומצרית (תעתיק)."/>
+  <meta name="theme-color" content="#e8e6e2" media="(prefers-color-scheme: light)"/>
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew&family=Noto+Sans&family=Noto+Sans+Arabic&family=Noto+Sans+Armenian&family=Noto+Sans+Georgian&family=Noto+Sans+Devanagari&family=Noto+Sans+SC&family=Noto+Sans+JP&family=Noto+Sans+KR&family=Noto+Sans+Ethiopic&family=Noto+Sans+Egyptian+Hieroglyphs&family=Noto+Sans+Ugaritic&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #e8e6e2;
+      --bar: #1a1a1a;
+      --accent: #a3704c;
+      --accent-border: #8a5c3f;
+      --panel-bg: #f9f8f6;
+      --panel-border: #d8d4cd;
+      --card-bg: #ffffff;
+      --card-border: #e2ded7;
+      --muted: #6b665f;
+      --input-bg: #ffffff;
+      --input-border: #b9b3aa;
+      --err: #8a1c1c;
+      --ancient: #a3704c;
+    }
+    html.night {
+      --bg: #121212;
+      --bar: #e8e6e2;
+      --accent: #c4926e;
+      --accent-border: #a3704c;
+      --panel-bg: #1a1a1a;
+      --panel-border: #333;
+      --card-bg: #1e1e1e;
+      --card-border: #333;
+      --muted: #9a948b;
+      --input-bg: #2a2a2a;
+      --input-border: #555;
+      --err: #c98a8a;
+      --ancient: #c4926e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans Hebrew", "Noto Sans", "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--bar);
+      min-height: 100vh;
+    }
+    header {
+      position: sticky; top: 0; z-index: 5;
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--panel-border);
+      padding: 0.7rem 0.9rem 0.9rem;
+    }
+    .top-row {
+      display: flex; flex-wrap: wrap; gap: 0.5rem;
+      align-items: center; justify-content: space-between;
+    }
+    h1 { font-size: 1.05rem; margin: 0; font-weight: 700; }
+    h1 .sub { font-size: 0.72rem; font-weight: 400; color: var(--muted); margin-inline-start: 0.4rem; }
+    .tools { display: flex; gap: 0.4rem; align-items: center; }
+    button {
+      cursor: pointer; font: inherit; font-size: 0.8rem;
+      border: 1px solid var(--input-border); background: var(--input-bg);
+      color: var(--bar); padding: 0.4rem 0.7rem; border-radius: 6px;
+    }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent-border); }
+    .input-wrap { display: flex; gap: 0.5rem; align-items: stretch; margin-top: 0.65rem; }
+    #src {
+      flex: 1; font: inherit; font-size: 1.35rem; text-align: center;
+      padding: 0.5rem 0.7rem; border-radius: 8px;
+      border: 1px solid var(--input-border); background: var(--input-bg); color: var(--bar);
+    }
+    .hint { font-size: 0.68rem; color: var(--muted); margin: 0.45rem 0 0; text-align: center; }
+    .hint b { color: var(--accent); }
+    main { padding: 0.8rem; }
+    .grid {
+      display: grid; gap: 0.7rem;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      max-width: 1200px; margin: 0 auto;
+    }
+    .card {
+      background: var(--card-bg); border: 1px solid var(--card-border);
+      border-radius: 10px; padding: 0.7rem 0.75rem; min-height: 108px;
+      display: flex; flex-direction: column; gap: 0.35rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .card.ancient { border-color: var(--accent); box-shadow: 0 1px 6px rgba(163,112,76,0.18); }
+    .card.anchor { background: linear-gradient(0deg, var(--card-bg), var(--card-bg)); border-color: var(--accent); }
+    .card .lang { font-size: 0.74rem; color: var(--muted); display: flex; justify-content: space-between; align-items: baseline; gap: 0.4rem; }
+    .card .tag { font-size: 0.6rem; padding: 0.05rem 0.4rem; border-radius: 999px; border: 1px solid var(--card-border); color: var(--muted); white-space: nowrap; }
+    .card.ancient .tag { border-color: var(--accent); color: var(--accent); }
+    .card .word {
+      font-size: 1.7rem; line-height: 1.35; word-break: break-word;
+      flex: 1; display: flex; align-items: center;
+    }
+    .card.ancient .word { color: var(--ancient); font-size: 2rem; }
+    .card .word.loading { color: var(--muted); font-size: 0.9rem; font-style: italic; }
+    .card .word.error { color: var(--err); font-size: 0.8rem; }
+    .card .note { font-size: 0.62rem; color: var(--muted); }
+    footer { text-align: center; font-size: 0.62rem; color: var(--muted); padding: 1rem 0.8rem 2rem; }
+    footer a { color: inherit; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-row">
+      <h1>מתרגם וְאָהַבְתָּ<span class="sub">מפת אהבה חיה</span></h1>
+      <div class="tools">
+        <button type="button" id="btn-night" aria-pressed="false">מצב לילה</button>
+      </div>
+    </div>
+    <div class="input-wrap">
+      <input id="src" type="text" dir="auto" autocomplete="off" spellcheck="false"
+             value="וְאָהַבְתָּ" aria-label="מילה לתרגום"/>
+      <button type="button" class="primary" id="btn-go">תרגם</button>
+    </div>
+    <p class="hint">הקלידו מילה ב<b>עברית</b> או ב<b>אנגלית</b>. השפות המודרניות מתורגמות חי; אוגריתית ומצרית הן <b>תעתיק פונטי</b> (best-effort, לא תרגום).</p>
+  </header>
+
+  <main>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <footer>
+    תרגום חי דרך <a href="https://mymemory.translated.net/" target="_blank" rel="noopener">MyMemory</a> ·
+    כתבים עתיקים בתעתיק · חלק ממיזם <a href="./index.html">מפת אהבה · וְאָהַבְתָּ</a> ·
+    CC BY 4.0 · יאיר שור
+  </footer>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* ---------- codepoint helpers ---------- */
+    var cp = function () {
+      return String.fromCodePoint.apply(null, Array.prototype.slice.call(arguments));
+    };
+
+    /* ---------- Ugaritic alphabet (U+10380..) ---------- */
+    var UG = {
+      alpa: 0x10380, beta: 0x10381, gamla: 0x10382, kha: 0x10383, delta: 0x10384,
+      ho: 0x10385, wo: 0x10386, zeta: 0x10387, hota: 0x10388, tet: 0x10389,
+      yod: 0x1038A, kaf: 0x1038B, shin: 0x1038C, lamda: 0x1038D, mem: 0x1038E,
+      dhal: 0x1038F, nun: 0x10390, zu: 0x10391, samka: 0x10392, ain: 0x10393,
+      pu: 0x10394, sade: 0x10395, qopa: 0x10396, rasha: 0x10397, thanna: 0x10398,
+      ghain: 0x10399, to: 0x1039A, i: 0x1039B, u: 0x1039C, ssu: 0x1039D
+    };
+
+    /* ---------- Egyptian uniliteral signs (verified vs Unicode chart) ---------- */
+    var EG = {
+      aleph: 0x1313F, // G1 vulture (ꜣ)
+      i: 0x131CB,     // M17 reed
+      y: 0x131CC,     // M17A double reed
+      ayin: 0x1309D,  // D36 forearm (ꜥ)
+      w: 0x13171,     // G43 quail chick
+      b: 0x130C0,     // D58 leg
+      p: 0x132AA,     // Q3 stool
+      f: 0x13191,     // I9 horned viper
+      m: 0x13153,     // G17 owl
+      n: 0x13216,     // N35 water
+      r: 0x1308B,     // D21 mouth
+      h: 0x13254,     // O4 shelter
+      hh: 0x1339B,    // V28 wick (ḥ)
+      kh: 0x1340D,    // Aa1 placenta (ḫ)
+      s: 0x132F4,     // S29 folded cloth
+      z: 0x13283,     // O34 door bolt
+      sh: 0x13219,    // N37 pool (š)
+      q: 0x1320E,     // N29 hill slope
+      k: 0x133A1,     // V31 basket
+      g: 0x133BC,     // W11 jar stand
+      t: 0x133CF,     // X1 bun
+      tj: 0x1337F,    // V13 tethering rope (ṯ)
+      d: 0x130A7,     // D46 hand
+      dj: 0x13193     // I10 cobra (ḏ)
+    };
+
+    /* ---------- Hebrew -> ancient (consonantal) ---------- */
+    var HE_UG = {
+      'א': UG.alpa, 'ב': UG.beta, 'ג': UG.gamla, 'ד': UG.delta, 'ה': UG.ho,
+      'ו': UG.wo, 'ז': UG.zeta, 'ח': UG.hota, 'ט': UG.tet, 'י': UG.yod,
+      'כ': UG.kaf, 'ך': UG.kaf, 'ל': UG.lamda, 'מ': UG.mem, 'ם': UG.mem,
+      'נ': UG.nun, 'ן': UG.nun, 'ס': UG.samka, 'ע': UG.ain, 'פ': UG.pu, 'ף': UG.pu,
+      'צ': UG.sade, 'ץ': UG.sade, 'ק': UG.qopa, 'ר': UG.rasha, 'ש': UG.shin, 'ת': UG.to
+    };
+    var HE_EG = {
+      'א': EG.aleph, 'ב': EG.b, 'ג': EG.g, 'ד': EG.d, 'ה': EG.h,
+      'ו': EG.w, 'ז': EG.z, 'ח': EG.hh, 'ט': EG.t, 'י': EG.i,
+      'כ': EG.k, 'ך': EG.k, 'ל': EG.r, 'מ': EG.m, 'ם': EG.m,
+      'נ': EG.n, 'ן': EG.n, 'ס': EG.s, 'ע': EG.ayin, 'פ': EG.p, 'ף': EG.p,
+      'צ': EG.s, 'ץ': EG.s, 'ק': EG.q, 'ר': EG.r, 'ש': EG.sh, 'ת': EG.t
+    };
+
+    /* ---------- Latin -> ancient (rough phonetic; digraphs handled first) ---------- */
+    var LAT_UG_DI = { sh: UG.shin, th: UG.thanna, kh: UG.kha, ch: UG.hota, gh: UG.ghain, ph: UG.pu };
+    var LAT_UG = {
+      a: UG.alpa, b: UG.beta, c: UG.kaf, d: UG.delta, e: UG.i, f: UG.pu, g: UG.gamla,
+      h: UG.ho, i: UG.i, j: UG.yod, k: UG.kaf, l: UG.lamda, m: UG.mem, n: UG.nun,
+      o: UG.u, p: UG.pu, q: UG.qopa, r: UG.rasha, s: UG.samka, t: UG.to, u: UG.u,
+      v: UG.wo, w: UG.wo, y: UG.yod, z: UG.zeta
+    };
+    var LAT_EG_DI = { sh: EG.sh, ch: EG.tj, kh: EG.kh, th: EG.t, ph: EG.f };
+    var LAT_EG = {
+      a: EG.aleph, b: EG.b, c: EG.k, d: EG.d, e: EG.i, f: EG.f, g: EG.g,
+      h: EG.h, i: EG.i, j: EG.dj, k: EG.k, l: EG.r, m: EG.m, n: EG.n,
+      o: EG.w, p: EG.p, q: EG.q, r: EG.r, s: EG.s, t: EG.t, u: EG.w,
+      v: EG.f, w: EG.w, y: EG.y, z: EG.z
+    };
+
+    // Combining Hebrew niqqud / cantillation + punctuation to strip.
+    var HE_MARKS = /[\u0591-\u05BD\u05BF\u05C1-\u05C7\u05F3\u05F4\u200E\u200F]/g;
+
+    function detectSource(text) {
+      if (/[\u0590-\u05FF]/.test(text)) return 'he';
+      if (/[A-Za-z]/.test(text)) return 'en';
+      return 'he';
+    }
+
+    function translitHebrew(text, map) {
+      var clean = text.replace(HE_MARKS, '');
+      var out = '';
+      for (var i = 0; i < clean.length; i++) {
+        var ch = clean[i];
+        if (ch === ' ') { out += ' '; continue; }
+        if (map[ch] != null) out += cp(map[ch]);
+      }
+      return out;
+    }
+
+    function translitLatin(text, di, map) {
+      var s = text.toLowerCase();
+      var out = '';
+      for (var i = 0; i < s.length; i++) {
+        var ch = s[i];
+        if (ch === ' ') { out += ' '; continue; }
+        var two = s.substr(i, 2);
+        if (di[two] != null) { out += cp(di[two]); i++; continue; }
+        if (map[ch] != null) out += cp(map[ch]);
+      }
+      return out;
+    }
+
+    function transliterate(text, source, script) {
+      if (source === 'he') {
+        return translitHebrew(text, script === 'ug' ? HE_UG : HE_EG);
+      }
+      return translitLatin(text, script === 'ug' ? LAT_UG_DI : LAT_EG_DI,
+                                 script === 'ug' ? LAT_UG : LAT_EG);
+    }
+
+    /* ---------- language configuration ---------- */
+    // type: 'anchor' (source echo) | 'translit' (ancient) | 'api' (live translate)
+    var LANGS = [
+      { id: 'he', he: 'עברית', tag: 'מקור', type: 'anchor', font: "'Noto Sans Hebrew'", dir: 'rtl' },
+      { id: 'ug', he: 'אוגריתית', tag: 'תעתיק', type: 'translit', script: 'ug', font: "'Noto Sans Ugaritic'", dir: 'ltr', ancient: true, note: 'אלפבית קוניפורמי · תעתיק עיצורי' },
+      { id: 'eg', he: 'מצרית עתיקה', tag: 'תעתיק', type: 'translit', script: 'eg', font: "'Noto Sans Egyptian Hieroglyphs'", dir: 'ltr', ancient: true, note: 'היירוגליפים אלפביתיים · תעתיק' },
+      { id: 'en', he: 'אנגלית', tag: 'תרגום', type: 'api', code: 'en', font: "'Noto Sans'", dir: 'ltr' },
+      { id: 'ar', he: 'ערבית', tag: 'תרגום', type: 'api', code: 'ar', font: "'Noto Sans Arabic'", dir: 'rtl' },
+      { id: 'ru', he: 'רוסית', tag: 'תרגום', type: 'api', code: 'ru', font: "'Noto Sans'", dir: 'ltr' },
+      { id: 'el', he: 'יוונית', tag: 'תרגום', type: 'api', code: 'el', font: "'Noto Sans'", dir: 'ltr' },
+      { id: 'es', he: 'ספרדית', tag: 'תרגום', type: 'api', code: 'es', font: "'Noto Sans'", dir: 'ltr' },
+      { id: 'fr', he: 'צרפתית', tag: 'תרגום', type: 'api', code: 'fr', font: "'Noto Sans'", dir: 'ltr' },
+      { id: 'hi', he: 'הינדי', tag: 'תרגום', type: 'api', code: 'hi', font: "'Noto Sans Devanagari'", dir: 'ltr' },
+      { id: 'zh', he: 'סינית', tag: 'תרגום', type: 'api', code: 'zh-CN', font: "'Noto Sans SC'", dir: 'ltr' },
+      { id: 'ja', he: 'יפנית', tag: 'תרגום', type: 'api', code: 'ja', font: "'Noto Sans JP'", dir: 'ltr' },
+      { id: 'ko', he: 'קוריאנית', tag: 'תרגום', type: 'api', code: 'ko', font: "'Noto Sans KR'", dir: 'ltr' },
+      { id: 'hy', he: 'ארמנית', tag: 'תרגום', type: 'api', code: 'hy', font: "'Noto Sans Armenian'", dir: 'ltr' },
+      { id: 'ka', he: 'גאורגית', tag: 'תרגום', type: 'api', code: 'ka', font: "'Noto Sans Georgian'", dir: 'ltr' },
+      { id: 'am', he: 'אמהרית', tag: 'תרגום', type: 'api', code: 'am', font: "'Noto Sans Ethiopic'", dir: 'ltr' }
+    ];
+
+    /* ---------- build cards ---------- */
+    var grid = document.getElementById('grid');
+    var cardEls = {};
+    LANGS.forEach(function (L) {
+      var card = document.createElement('div');
+      card.className = 'card' + (L.ancient ? ' ancient' : '') + (L.type === 'anchor' ? ' anchor' : '');
+      var lang = document.createElement('div');
+      lang.className = 'lang';
+      var name = document.createElement('span');
+      name.textContent = L.he;
+      var tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = L.tag;
+      lang.appendChild(name);
+      lang.appendChild(tag);
+      var word = document.createElement('div');
+      word.className = 'word';
+      word.style.fontFamily = L.font + ", 'Noto Sans', sans-serif";
+      word.setAttribute('dir', L.dir);
+      card.appendChild(lang);
+      card.appendChild(word);
+      if (L.note) {
+        var note = document.createElement('div');
+        note.className = 'note';
+        note.textContent = L.note;
+        card.appendChild(note);
+      }
+      grid.appendChild(card);
+      cardEls[L.id] = { card: card, word: word };
+    });
+
+    /* ---------- MyMemory live translation ---------- */
+    var apiCache = {};
+    var currentToken = 0;
+
+    function translateApi(text, source, target, token, wordEl) {
+      var key = source + '|' + target + '|' + text;
+      if (apiCache[key] != null) { setWord(wordEl, apiCache[key], null); return; }
+      var url = 'https://api.mymemory.translated.net/get?q=' +
+        encodeURIComponent(text) + '&langpair=' + encodeURIComponent(source + '|' + target);
+      fetch(url).then(function (r) { return r.json(); }).then(function (data) {
+        if (token !== currentToken) return; // stale
+        var t = data && data.responseData && data.responseData.translatedText;
+        if (!t || (data.responseStatus && data.responseStatus !== 200 && data.responseStatus !== '200')) {
+          if (data && /MYMEMORY WARNING|QUERY LENGTH LIMIT|LIMIT REACHED/i.test(t || '')) {
+            setWord(wordEl, '', 'הוגבל קצב הבקשות — נסו שוב עוד רגע');
+            return;
+          }
+        }
+        if (t) { apiCache[key] = t; setWord(wordEl, t, null); }
+        else setWord(wordEl, '', 'לא נמצא תרגום');
+      }).catch(function () {
+        if (token !== currentToken) return;
+        setWord(wordEl, '', 'שגיאת רשת');
+      });
+    }
+
+    function setWord(el, text, errMsg) {
+      el.classList.remove('loading');
+      if (errMsg) { el.classList.add('error'); el.textContent = errMsg; return; }
+      el.classList.remove('error');
+      el.textContent = text;
+    }
+    function setLoading(el) {
+      el.classList.remove('error');
+      el.classList.add('loading');
+      el.textContent = '…מתרגם';
+    }
+
+    /* ---------- main run ---------- */
+    function run() {
+      var text = document.getElementById('src').value.trim();
+      var source = detectSource(text);
+      currentToken++;
+      var token = currentToken;
+
+      // Reflect the detected source language on the anchor card.
+      var anchorName = cardEls.he.card.querySelector('.lang span:first-child');
+      if (anchorName) anchorName.textContent = source === 'en' ? 'אנגלית' : 'עברית';
+
+      LANGS.forEach(function (L) {
+        var el = cardEls[L.id].word;
+        if (!text) { setWord(el, '', null); return; }
+
+        if (L.type === 'anchor') {
+          setWord(el, text, null);
+          return;
+        }
+        if (L.type === 'translit') {
+          var out = transliterate(text, source, L.script);
+          if (out) setWord(el, out, null);
+          else setWord(el, '', 'אין אותיות ניתנות לתעתיק');
+          return;
+        }
+        if (L.type === 'api') {
+          if (L.code === source) { setWord(el, text, null); return; }
+          setLoading(el);
+          translateApi(text, source, L.code, token, el);
+        }
+      });
+    }
+
+    /* ---------- input wiring (debounced) ---------- */
+    var debounceTimer = null;
+    function scheduleRun(delay) {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(run, delay);
+    }
+    var srcEl = document.getElementById('src');
+    srcEl.addEventListener('input', function () { scheduleRun(700); });
+    srcEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); clearTimeout(debounceTimer); run(); }
+    });
+    document.getElementById('btn-go').addEventListener('click', function () {
+      clearTimeout(debounceTimer); run();
+    });
+
+    /* ---------- night mode ---------- */
+    var STORAGE_NIGHT = 'loveMapNight';
+    function applyNight(on) {
+      var root = document.documentElement;
+      if (on) root.classList.add('night'); else root.classList.remove('night');
+      try { localStorage.setItem(STORAGE_NIGHT, on ? '1' : '0'); } catch (e) {}
+      var btn = document.getElementById('btn-night');
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.textContent = on ? 'מצב יום' : 'מצב לילה';
+    }
+    document.getElementById('btn-night').addEventListener('click', function () {
+      applyNight(!document.documentElement.classList.contains('night'));
+    });
+    (function initNight() {
+      var on = false;
+      try { on = localStorage.getItem(STORAGE_NIGHT) === '1'; } catch (e) {}
+      applyNight(on);
+    })();
+
+    // first render
+    run();
+  })();
+  </script>
+</body>
+</html>
