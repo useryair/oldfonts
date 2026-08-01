@@ -519,17 +519,20 @@
     // Which Unicode range each target language's script occupies — used to pick
     // the MyMemory match that is actually written in the target script (avoids
     // noisy translation-memory hits that come back in the wrong language).
+    // Match target-script LETTERS only (exclude shared punctuation like the
+    // Devanagari danda ।, Arabic ؟، and digits — otherwise a mostly-Latin string
+    // with one such mark would falsely count as in-script).
     var SCRIPT_RE = {
       en: /[A-Za-z]/,
-      ar: /[\u0600-\u06FF]/,
-      el: /[\u0370-\u03FF]/,
-      hi: /[\u0900-\u097F]/,
+      ar: /[\u0621-\u064A\u0671-\u06D3]/,
+      el: /[\u0386\u0388-\u03CE]/,
+      hi: /[\u0904-\u0939\u0958-\u0961]/,
       zh: /[\u3400-\u9FFF]/,
-      ja: /[\u3040-\u30FF\u3400-\u9FFF]/,
+      ja: /[\u3041-\u3096\u30A1-\u30FA\u3400-\u9FFF]/,
       ko: /[\uAC00-\uD7A3]/,
-      hy: /[\u0530-\u058F]/,
-      ka: /[\u10A0-\u10FF]/,
-      am: /[\u1200-\u137F]/
+      hy: /[\u0531-\u0556\u0561-\u0587]/,
+      ka: /[\u10A0-\u10C5\u10D0-\u10FA]/,
+      am: /[\u1200-\u135A]/
     };
 
     function computeResult(L, data) {
