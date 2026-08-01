@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew&family=Noto+Sans&family=Noto+Sans+Arabic&family=Noto+Sans+Armenian&family=Noto+Sans+Georgian&family=Noto+Sans+Devanagari&family=Noto+Sans+SC&family=Noto+Sans+JP&family=Noto+Sans+KR&family=Noto+Sans+Ethiopic&family=Noto+Sans+Egyptian+Hieroglyphs&family=Noto+Sans+Ugaritic&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew&family=Noto+Sans&family=Noto+Sans+Arabic&family=Noto+Sans+Armenian&family=Noto+Sans+Georgian&family=Noto+Sans+Devanagari&family=Noto+Sans+SC&family=Noto+Sans+JP&family=Noto+Sans+KR&family=Noto+Sans+Ethiopic&family=Noto+Sans+Greek&family=Noto+Sans+Egyptian+Hieroglyphs&family=Noto+Sans+Ugaritic&family=Noto+Sans+Phoenician&family=Noto+Sans+Imperial+Aramaic&family=Noto+Sans+Palmyrene&family=Noto+Sans+Nabataean&family=Noto+Sans+Samaritan&family=Noto+Sans+Syriac&family=Noto+Sans+Old+South+Arabian&display=swap" rel="stylesheet"/>
   <style>
     :root {
       --bg: #e8e6e2;
@@ -103,6 +103,20 @@
     .card .note { font-size: 0.62rem; color: var(--muted); }
     footer { text-align: center; font-size: 0.62rem; color: var(--muted); padding: 1rem 0.8rem 2rem; }
     footer a { color: inherit; }
+    .card { cursor: help; }
+    #lang-pop {
+      position: fixed; z-index: 1000; max-width: min(22rem, 92vw);
+      padding: 0.6rem 0.7rem; border-radius: 10px; pointer-events: none;
+      background: #1a1a1a; color: #f5f2ea; font-size: 0.8rem; line-height: 1.45;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.28);
+    }
+    html.night #lang-pop { background: #f2ede6; color: #1a1a1a; }
+    #lang-pop[hidden] { display: none !important; }
+    #lang-pop .pop-title { margin: 0 0 0.3rem; font-weight: 700; }
+    #lang-pop .pop-kind { font-size: 0.62rem; opacity: 0.75; font-weight: 400; margin-inline-start: 0.35rem; }
+    #lang-pop .pop-desc { margin: 0 0 0.4rem; font-size: 0.74rem; opacity: 0.92; }
+    #lang-pop .pop-word { margin: 0; font-size: 1.3rem; text-align: center; }
+    #lang-pop .pop-word.error { font-size: 0.8rem; opacity: 0.8; }
   </style>
 </head>
 <body>
@@ -125,6 +139,12 @@
     <div class="grid" id="grid"></div>
   </main>
 
+  <div id="lang-pop" hidden role="status" aria-live="polite">
+    <p class="pop-title"></p>
+    <p class="pop-desc"></p>
+    <p class="pop-word" dir="auto"></p>
+  </div>
+
   <footer>
     תרגום חי דרך <a href="https://mymemory.translated.net/" target="_blank" rel="noopener">MyMemory</a> ·
     כתבים עתיקים בתעתיק · חלק ממיזם <a href="./index.html">מפת אהבה · וְאָהַבְתָּ</a> ·
@@ -139,6 +159,10 @@
     var cp = function () {
       return String.fromCodePoint.apply(null, Array.prototype.slice.call(arguments));
     };
+
+    // Hebrew consonants in aleph-bet order (base forms) + final-form folding.
+    var HE_ORDER = 'אבגדהוזחטיכלמנסעפצקרשת';
+    var HE_FINAL = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
 
     /* ---------- Ugaritic alphabet (U+10380..) ---------- */
     var UG = {
@@ -194,20 +218,41 @@
       'צ': EG.s, 'ץ': EG.s, 'ק': EG.q, 'ר': EG.r, 'ש': EG.sh, 'ת': EG.t
     };
 
-    /* ---------- Latin -> ancient (rough phonetic; digraphs handled first) ---------- */
-    var LAT_UG_DI = { sh: UG.shin, th: UG.thanna, kh: UG.kha, ch: UG.hota, gh: UG.ghain, ph: UG.pu };
-    var LAT_UG = {
-      a: UG.alpa, b: UG.beta, c: UG.kaf, d: UG.delta, e: UG.i, f: UG.pu, g: UG.gamla,
-      h: UG.ho, i: UG.i, j: UG.yod, k: UG.kaf, l: UG.lamda, m: UG.mem, n: UG.nun,
-      o: UG.u, p: UG.pu, q: UG.qopa, r: UG.rasha, s: UG.samka, t: UG.to, u: UG.u,
-      v: UG.wo, w: UG.wo, y: UG.yod, z: UG.zeta
+    /* ---------- Semitic abjads whose Unicode block is in aleph-bet order ----------
+       codepoint = base + index-in-HE_ORDER. Bases verified vs Unicode charts. */
+    var ABJAD_BASE = {
+      phoenician: 0x10900,
+      aramaic: 0x10840,
+      palmyrene: 0x10860,
+      samaritan: 0x0800
     };
-    var LAT_EG_DI = { sh: EG.sh, ch: EG.tj, kh: EG.kh, th: EG.t, ph: EG.f };
-    var LAT_EG = {
-      a: EG.aleph, b: EG.b, c: EG.k, d: EG.d, e: EG.i, f: EG.f, g: EG.g,
-      h: EG.h, i: EG.i, j: EG.dj, k: EG.k, l: EG.r, m: EG.m, n: EG.n,
-      o: EG.w, p: EG.p, q: EG.q, r: EG.r, s: EG.s, t: EG.t, u: EG.w,
-      v: EG.f, w: EG.w, y: EG.y, z: EG.z
+
+    /* ---------- scripts with non-linear blocks: explicit Hebrew -> codepoint ---------- */
+    var SYRIAC = {
+      'א': 0x710, 'ב': 0x712, 'ג': 0x713, 'ד': 0x715, 'ה': 0x717, 'ו': 0x718,
+      'ז': 0x719, 'ח': 0x71A, 'ט': 0x71B, 'י': 0x71D, 'כ': 0x71F, 'ל': 0x720,
+      'מ': 0x721, 'נ': 0x722, 'ס': 0x723, 'ע': 0x725, 'פ': 0x726, 'צ': 0x728,
+      'ק': 0x729, 'ר': 0x72A, 'ש': 0x72B, 'ת': 0x72C
+    };
+    var NABATAEAN = { // non-final letter forms
+      'א': 0x10881, 'ב': 0x10883, 'ג': 0x10884, 'ד': 0x10885, 'ה': 0x10887, 'ו': 0x10888,
+      'ז': 0x10889, 'ח': 0x1088A, 'ט': 0x1088B, 'י': 0x1088D, 'כ': 0x1088F, 'ל': 0x10891,
+      'מ': 0x10893, 'נ': 0x10895, 'ס': 0x10896, 'ע': 0x10897, 'פ': 0x10898, 'צ': 0x10899,
+      'ק': 0x1089A, 'ר': 0x1089B, 'ש': 0x1089D, 'ת': 0x1089E
+    };
+    var OSA = { // Old South Arabian (Musnad): block in S.Arabian order -> phonetic map
+      'ה': 0x10A60, 'ל': 0x10A61, 'ח': 0x10A62, 'מ': 0x10A63, 'ק': 0x10A64, 'ו': 0x10A65,
+      'ש': 0x10A66, 'ר': 0x10A67, 'ב': 0x10A68, 'ת': 0x10A69, 'ס': 0x10A6A, 'כ': 0x10A6B,
+      'נ': 0x10A6C, 'פ': 0x10A70, 'א': 0x10A71, 'ע': 0x10A72, 'ג': 0x10A74, 'ד': 0x10A75,
+      'ט': 0x10A77, 'ז': 0x10A78, 'י': 0x10A7A, 'צ': 0x10A6E
+    };
+
+    /* ---------- Latin -> Hebrew consonants (route Latin input through Hebrew maps) ---------- */
+    var LAT_HE_DI = { sh: 'ש', ch: 'ח', kh: 'ח', th: 'ת', ph: 'פ' };
+    var LAT_HE = {
+      a: 'א', b: 'ב', c: 'כ', d: 'ד', e: '', f: 'פ', g: 'ג', h: 'ה', i: 'י',
+      j: 'י', k: 'כ', l: 'ל', m: 'מ', n: 'נ', o: 'ו', p: 'פ', q: 'ק', r: 'ר',
+      s: 'ס', t: 'ת', u: 'ו', v: 'ו', w: 'ו', x: 'כס', y: 'י', z: 'ז'
     };
 
     // Combining Hebrew niqqud / cantillation + punctuation to strip.
@@ -219,57 +264,92 @@
       return 'he';
     }
 
-    function translitHebrew(text, map) {
-      var clean = text.replace(HE_MARKS, '');
-      var out = '';
-      for (var i = 0; i < clean.length; i++) {
-        var ch = clean[i];
-        if (ch === ' ') { out += ' '; continue; }
-        if (map[ch] != null) out += cp(map[ch]);
-      }
-      return out;
-    }
-
-    function translitLatin(text, di, map) {
+    function latinToHebrew(text) {
       var s = text.toLowerCase();
       var out = '';
       for (var i = 0; i < s.length; i++) {
         var ch = s[i];
         if (ch === ' ') { out += ' '; continue; }
         var two = s.substr(i, 2);
-        if (di[two] != null) { out += cp(di[two]); i++; continue; }
-        if (map[ch] != null) out += cp(map[ch]);
+        if (LAT_HE_DI[two] != null) { out += LAT_HE_DI[two]; i++; continue; }
+        if (LAT_HE[ch] != null) out += LAT_HE[ch];
       }
       return out;
     }
 
-    function transliterate(text, source, script) {
-      if (source === 'he') {
-        return translitHebrew(text, script === 'ug' ? HE_UG : HE_EG);
+    function hebrewLetterToCp(letter, scriptId) {
+      letter = HE_FINAL[letter] || letter;
+      if (scriptId === 'ug') return HE_UG[letter];
+      if (scriptId === 'eg') return HE_EG[letter];
+      if (scriptId === 'syriac') return SYRIAC[letter];
+      if (scriptId === 'nabataean') return NABATAEAN[letter];
+      if (scriptId === 'osa') return OSA[letter];
+      var base = ABJAD_BASE[scriptId];
+      if (base != null) {
+        var idx = HE_ORDER.indexOf(letter);
+        if (idx >= 0) return base + idx;
       }
-      return translitLatin(text, script === 'ug' ? LAT_UG_DI : LAT_EG_DI,
-                                 script === 'ug' ? LAT_UG : LAT_EG);
+      return null;
+    }
+
+    function transliterate(text, source, scriptId) {
+      var heb = (source === 'he') ? text.replace(HE_MARKS, '') : latinToHebrew(text);
+      var out = '';
+      for (var i = 0; i < heb.length; i++) {
+        var ch = heb[i];
+        if (ch === ' ') { out += ' '; continue; }
+        var cpv = hebrewLetterToCp(ch, scriptId);
+        if (cpv != null) out += cp(cpv);
+      }
+      return out;
     }
 
     /* ---------- language configuration ---------- */
-    // type: 'anchor' (source echo) | 'translit' (ancient) | 'api' (live translate)
+    // type: 'anchor' (source echo) | 'translit' (ancient script) | 'api' (live translate)
+    var TRANSLIT_NOTE = 'תעתיק עיצורי (best-effort) — מאיית את צלילי המילה באותיות הכתב, לא מתרגם משמעות.';
     var LANGS = [
-      { id: 'he', he: 'עברית', tag: 'מקור', type: 'anchor', font: "'Noto Sans Hebrew'", dir: 'rtl' },
-      { id: 'ug', he: 'אוגריתית', tag: 'תעתיק', type: 'translit', script: 'ug', font: "'Noto Sans Ugaritic'", dir: 'ltr', ancient: true, note: 'אלפבית קוניפורמי · תעתיק עיצורי' },
-      { id: 'eg', he: 'מצרית עתיקה', tag: 'תעתיק', type: 'translit', script: 'eg', font: "'Noto Sans Egyptian Hieroglyphs'", dir: 'ltr', ancient: true, note: 'היירוגליפים אלפביתיים · תעתיק' },
-      { id: 'en', he: 'אנגלית', tag: 'תרגום', type: 'api', code: 'en', font: "'Noto Sans'", dir: 'ltr' },
-      { id: 'ar', he: 'ערבית', tag: 'תרגום', type: 'api', code: 'ar', font: "'Noto Sans Arabic'", dir: 'rtl' },
-      { id: 'ru', he: 'רוסית', tag: 'תרגום', type: 'api', code: 'ru', font: "'Noto Sans'", dir: 'ltr' },
-      { id: 'el', he: 'יוונית', tag: 'תרגום', type: 'api', code: 'el', font: "'Noto Sans'", dir: 'ltr' },
-      { id: 'es', he: 'ספרדית', tag: 'תרגום', type: 'api', code: 'es', font: "'Noto Sans'", dir: 'ltr' },
-      { id: 'fr', he: 'צרפתית', tag: 'תרגום', type: 'api', code: 'fr', font: "'Noto Sans'", dir: 'ltr' },
-      { id: 'hi', he: 'הינדי', tag: 'תרגום', type: 'api', code: 'hi', font: "'Noto Sans Devanagari'", dir: 'ltr' },
-      { id: 'zh', he: 'סינית', tag: 'תרגום', type: 'api', code: 'zh-CN', font: "'Noto Sans SC'", dir: 'ltr' },
-      { id: 'ja', he: 'יפנית', tag: 'תרגום', type: 'api', code: 'ja', font: "'Noto Sans JP'", dir: 'ltr' },
-      { id: 'ko', he: 'קוריאנית', tag: 'תרגום', type: 'api', code: 'ko', font: "'Noto Sans KR'", dir: 'ltr' },
-      { id: 'hy', he: 'ארמנית', tag: 'תרגום', type: 'api', code: 'hy', font: "'Noto Sans Armenian'", dir: 'ltr' },
-      { id: 'ka', he: 'גאורגית', tag: 'תרגום', type: 'api', code: 'ka', font: "'Noto Sans Georgian'", dir: 'ltr' },
-      { id: 'am', he: 'אמהרית', tag: 'תרגום', type: 'api', code: 'am', font: "'Noto Sans Ethiopic'", dir: 'ltr' }
+      { id: 'he', he: 'עברית', tag: 'מקור', type: 'anchor', font: "'Noto Sans Hebrew'", dir: 'rtl',
+        kind: 'מילת המקור', desc: 'המילה שהקלדת — הבסיס לכל התרגומים והתעתיקים בעמוד.' },
+
+      { id: 'ug', he: 'אוגריתית', tag: 'תעתיק', type: 'translit', script: 'ug', font: "'Noto Sans Ugaritic'", dir: 'ltr', ancient: true, note: 'אלפבית קוניפורמי',
+        kind: 'כתב עתיק · תעתיק', desc: 'אלפבית קוניפורמי אוגריתי (אוגָרִית שבסוריה, ~1400 לפנה״ס). ' + TRANSLIT_NOTE },
+      { id: 'eg', he: 'מצרית עתיקה', tag: 'תעתיק', type: 'translit', script: 'eg', font: "'Noto Sans Egyptian Hieroglyphs'", dir: 'ltr', ancient: true, note: 'היירוגליפים אלפביתיים',
+        kind: 'כתב עתיק · תעתיק', desc: 'היירוגליפים מצריים — סימנים אלפביתיים (uniliterals) לאיות פונטי. ' + TRANSLIT_NOTE },
+      { id: 'phoenician', he: 'פיניקית', tag: 'תעתיק', type: 'translit', script: 'phoenician', font: "'Noto Sans Phoenician'", dir: 'rtl', ancient: true, note: 'אב־האלפבֵּתים',
+        kind: 'כתב עתיק · תעתיק', desc: 'הכתב הפיניקי — אב כל האלפבֵּתים (~1050 לפנה״ס). ' + TRANSLIT_NOTE },
+      { id: 'aramaic', he: 'ארמית עתיקה', tag: 'תעתיק', type: 'translit', script: 'aramaic', font: "'Noto Sans Imperial Aramaic'", dir: 'rtl', ancient: true, note: 'ארמית אימפריאלית',
+        kind: 'כתב עתיק · תעתיק', desc: 'ארמית אימפריאלית — כתב הממשל של האימפריה הפרסית (~500 לפנה״ס). ' + TRANSLIT_NOTE },
+      { id: 'palmyrene', he: 'פלמירית', tag: 'תעתיק', type: 'translit', script: 'palmyrene', font: "'Noto Sans Palmyrene'", dir: 'rtl', ancient: true, note: 'תדמור',
+        kind: 'כתב עתיק · תעתיק', desc: 'כתב פלמירי מתַדְמוֹר (פלמירה, סוריה, ~100 לספירה). ' + TRANSLIT_NOTE },
+      { id: 'nabataean', he: 'נבטית', tag: 'תעתיק', type: 'translit', script: 'nabataean', font: "'Noto Sans Nabataean'", dir: 'rtl', ancient: true, note: 'פֶּטְרָה',
+        kind: 'כתב עתיק · תעתיק', desc: 'כתב נַבָּטִי מפֶּטְרָה (~100 לפנה״ס) — אבי הכתב הערבי. ' + TRANSLIT_NOTE },
+      { id: 'samaritan', he: 'שומרונית', tag: 'תעתיק', type: 'translit', script: 'samaritan', font: "'Noto Sans Samaritan'", dir: 'rtl', ancient: true, note: 'עברי־קדום',
+        kind: 'כתב עתיק · תעתיק', desc: 'כתב שומרוני — צאצא ישיר של הכתב העברי־הקדום. ' + TRANSLIT_NOTE },
+      { id: 'syriac', he: 'סורית', tag: 'תעתיק', type: 'translit', script: 'syriac', font: "'Noto Sans Syriac'", dir: 'rtl', ancient: true, note: 'אַסְטְרַנְגֵּלָא',
+        kind: 'כתב עתיק · תעתיק', desc: 'כתב סורי (אַסְטְרַנְגֵּלָא) — ארמית של הנצרות המזרחית. ' + TRANSLIT_NOTE },
+      { id: 'osa', he: 'דרום־ערבית', tag: 'תעתיק', type: 'translit', script: 'osa', font: "'Noto Sans Old South Arabian'", dir: 'ltr', ancient: true, note: 'מֻסְנַד',
+        kind: 'כתב עתיק · תעתיק', desc: 'מֻסְנַד — כתב דרום־ערבי עתיק (סַבָּאִי/חִמְיָרִי). ' + TRANSLIT_NOTE },
+
+      { id: 'en', he: 'אנגלית', tag: 'תרגום', type: 'api', code: 'en', font: "'Noto Sans'", dir: 'ltr',
+        kind: 'תרגום חי', desc: 'אנגלית · תרגום מכונה חי דרך MyMemory. עשוי להשתנות לפי הֶקְשֵׁר.' },
+      { id: 'ar', he: 'ערבית', tag: 'תרגום', type: 'api', code: 'ar', font: "'Noto Sans Arabic'", dir: 'rtl',
+        kind: 'תרגום חי', desc: 'ערבית · תרגום מכונה חי דרך MyMemory. עשוי להשתנות לפי הֶקְשֵׁר.' },
+      { id: 'el', he: 'יוונית', tag: 'תרגום', type: 'api', code: 'el', font: "'Noto Sans'", dir: 'ltr',
+        kind: 'תרגום חי', desc: 'יוונית · תרגום מכונה חי דרך MyMemory. עשוי להשתנות לפי הֶקְשֵׁר.' },
+      { id: 'hi', he: 'הינדי', tag: 'תרגום', type: 'api', code: 'hi', font: "'Noto Sans Devanagari'", dir: 'ltr',
+        kind: 'תרגום חי', desc: 'הינדי (דוואנגארי) · תרגום מכונה חי דרך MyMemory.' },
+      { id: 'zh', he: 'סינית', tag: 'תרגום', type: 'api', code: 'zh-CN', font: "'Noto Sans SC'", dir: 'ltr',
+        kind: 'תרגום חי', desc: 'סינית (מנדרינית) · תרגום מכונה חי דרך MyMemory.' },
+      { id: 'ja', he: 'יפנית', tag: 'תרגום', type: 'api', code: 'ja', font: "'Noto Sans JP'", dir: 'ltr',
+        kind: 'תרגום חי', desc: 'יפנית · תרגום מכונה חי דרך MyMemory.' },
+      { id: 'ko', he: 'קוריאנית', tag: 'תרגום', type: 'api', code: 'ko', font: "'Noto Sans KR'", dir: 'ltr',
+        kind: 'תרגום חי', desc: 'קוריאנית (האנגול) · תרגום מכונה חי דרך MyMemory.' },
+      { id: 'hy', he: 'ארמנית', tag: 'תרגום', type: 'api', code: 'hy', font: "'Noto Sans Armenian'", dir: 'ltr',
+        kind: 'תרגום חי', desc: 'ארמנית · תרגום מכונה חי דרך MyMemory.' },
+      { id: 'ka', he: 'גאורגית', tag: 'תרגום', type: 'api', code: 'ka', font: "'Noto Sans Georgian'", dir: 'ltr',
+        kind: 'תרגום חי', desc: 'גאורגית · תרגום מכונה חי דרך MyMemory.' },
+      { id: 'am', he: 'אמהרית', tag: 'תרגום', type: 'api', code: 'am', font: "'Noto Sans Ethiopic'", dir: 'ltr',
+        kind: 'תרגום חי', desc: 'אמהרית (גֶּעֶז) · תרגום מכונה חי דרך MyMemory.' }
     ];
 
     /* ---------- build cards ---------- */
@@ -300,7 +380,48 @@
         card.appendChild(note);
       }
       grid.appendChild(card);
-      cardEls[L.id] = { card: card, word: word };
+      cardEls[L.id] = { card: card, word: word, lang: L };
+
+      card.addEventListener('mouseenter', function (e) { showPop(L, this, e); });
+      card.addEventListener('mousemove', function (e) { positionPop(e); });
+      card.addEventListener('mouseleave', hidePop);
+      card.addEventListener('click', function (e) { showPop(L, this, e); });
+    });
+
+    /* ---------- explanation popup ---------- */
+    var pop = document.getElementById('lang-pop');
+    function showPop(L, cardEl, e) {
+      var word = cardEls[L.id].word;
+      pop.querySelector('.pop-title').innerHTML =
+        L.he + '<span class="pop-kind">' + (L.kind || '') + '</span>';
+      pop.querySelector('.pop-desc').textContent = L.desc || '';
+      var wEl = pop.querySelector('.pop-word');
+      wEl.style.fontFamily = word.style.fontFamily;
+      wEl.setAttribute('dir', L.dir);
+      if (word.classList.contains('error')) {
+        wEl.className = 'pop-word error';
+        wEl.textContent = word.textContent;
+      } else {
+        wEl.className = 'pop-word';
+        wEl.textContent = word.textContent || '—';
+      }
+      pop.hidden = false;
+      positionPop(e);
+    }
+    function positionPop(e) {
+      if (pop.hidden) return;
+      var m = 12, w = pop.offsetWidth || 280, h = pop.offsetHeight || 90;
+      var x = e.clientX + 14, y = e.clientY + 16;
+      if (x + w > window.innerWidth - m) x = window.innerWidth - w - m;
+      if (x < m) x = m;
+      if (y + h > window.innerHeight - m) y = e.clientY - h - 12;
+      if (y < m) y = m;
+      pop.style.left = x + 'px';
+      pop.style.top = y + 'px';
+    }
+    function hidePop() { pop.hidden = true; }
+    document.addEventListener('click', function (e) {
+      if (!pop.hidden && !e.target.closest('.card') && !e.target.closest('#lang-pop')) hidePop();
     });
 
     /* ---------- MyMemory live translation ---------- */
