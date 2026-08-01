@@ -156,6 +156,23 @@
     .card .word.loading { color: var(--muted); font-size: 0.9rem; font-style: italic; }
     .card .word.error { color: var(--err); font-size: 0.82rem; }
     .card .note { font-size: 0.62rem; color: var(--muted); line-height: 1.4; }
+    .card .actions { display: flex; gap: 0.35rem; margin-top: 0.15rem; }
+    .act {
+      font: inherit; font-size: 0.6rem; line-height: 1; cursor: pointer;
+      border: 1px solid var(--card-border); background: transparent; color: var(--muted);
+      padding: 0.3rem 0.55rem; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 0.2rem;
+      transition: border-color .15s, color .15s, background .15s, opacity .15s;
+    }
+    .act:hover { border-color: var(--bronze); color: var(--bronze-deep); }
+    .act:active { transform: translateY(1px); }
+    .act.done { border-color: var(--bronze); color: var(--bronze-deep); background: rgba(163,112,76,0.09); }
+    .card.ancient .act { border-color: var(--card-ancient-border); }
+    /* On desktop keep the actions subtle until hover; always visible on touch. */
+    @media (hover: hover) and (pointer: fine) {
+      .card .actions { opacity: 0; transition: opacity .15s; }
+      .card:hover .actions, .card:focus-within .actions { opacity: 1; }
+    }
 
     footer { text-align: center; font-size: 0.64rem; color: var(--muted); padding: 1.6rem 0.8rem 2.6rem; line-height: 1.6; }
     footer a { color: var(--bronze-deep); }
@@ -607,6 +624,21 @@
       note.className = 'note';
       if (L.note) { note.textContent = L.note; } else { note.hidden = true; }
       card.appendChild(note);
+
+      var actions = document.createElement('div');
+      actions.className = 'actions';
+      var btnCopy = document.createElement('button');
+      btnCopy.type = 'button'; btnCopy.className = 'act act-copy';
+      btnCopy.textContent = 'העתק';
+      btnCopy.setAttribute('aria-label', 'העתק ' + L.he);
+      var btnShare = document.createElement('button');
+      btnShare.type = 'button'; btnShare.className = 'act act-share';
+      btnShare.textContent = 'שלח';
+      btnShare.setAttribute('aria-label', 'שלח ' + L.he);
+      actions.appendChild(btnCopy);
+      actions.appendChild(btnShare);
+      card.appendChild(actions);
+
       (isModern ? gridModern : gridAncient).appendChild(card);
       if (isModern) { nModern++; } else { nAncient++; }
       cardEls[L.id] = { card: card, word: word, lang: L, note: note, baseNote: L.note || '' };
@@ -615,6 +647,8 @@
       card.addEventListener('mousemove', function (e) { positionPop(e); });
       card.addEventListener('mouseleave', hidePop);
       card.addEventListener('click', function (e) { showPop(L, this, e); });
+      btnCopy.addEventListener('click', function (e) { e.stopPropagation(); copyCard(L, btnCopy); });
+      btnShare.addEventListener('click', function (e) { e.stopPropagation(); shareCard(L, btnShare); });
     });
     document.getElementById('count-ancient').textContent = ' · ' + nAncient;
     document.getElementById('count-modern').textContent = ' · ' + nModern;
@@ -658,6 +692,62 @@
     document.addEventListener('click', function (e) {
       if (!pop.hidden && !e.target.closest('.card') && !e.target.closest('#lang-pop')) hidePop();
     });
+
+    /* ---------- copy & share ---------- */
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text);
+      }
+      return new Promise(function (resolve, reject) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.left = '-9999px';
+          document.body.appendChild(ta); ta.select();
+          document.execCommand('copy'); document.body.removeChild(ta);
+          resolve();
+        } catch (e) { reject(e); }
+      });
+    }
+    function flash(btn, msg) {
+      if (!btn._orig) btn._orig = btn.textContent;
+      btn.classList.add('done'); btn.textContent = msg;
+      clearTimeout(btn._t);
+      btn._t = setTimeout(function () {
+        btn.classList.remove('done'); btn.textContent = btn._orig;
+      }, 1500);
+    }
+    function cardWordText(L) {
+      var el = cardEls[L.id].word;
+      if (el.classList.contains('loading') || el.classList.contains('error')) return '';
+      return el.textContent || '';
+    }
+    function shareUrlFor(srcWord) {
+      var base = location.origin + location.pathname;
+      return srcWord ? base + '?w=' + encodeURIComponent(srcWord) : base;
+    }
+    function copyCard(L, btn) {
+      var w = cardWordText(L);
+      if (!w) { flash(btn, 'אין מה להעתיק'); return; }
+      copyText(w).then(function () { flash(btn, 'הועתק'); })
+                 .catch(function () { flash(btn, 'שגיאה'); });
+    }
+    function shareCard(L, btn) {
+      var w = cardWordText(L);
+      if (!w) { flash(btn, 'אין מה לשלוח'); return; }
+      var srcWord = document.getElementById('src').value.trim();
+      var url = shareUrlFor(srcWord);
+      var text = srcWord + ' ' + '\u2190' + ' ' + w + '  \u00b7  ' + L.he +
+                 '  |  מתרגם וְאָהַבְתָּ';
+      if (navigator.share) {
+        navigator.share({ title: 'מתרגם וְאָהַבְתָּ', text: text, url: url })
+          .catch(function () {});
+      } else {
+        copyText(text + '\n' + url)
+          .then(function () { flash(btn, 'הקישור הועתק'); })
+          .catch(function () { flash(btn, 'שגיאה'); });
+      }
+    }
 
     /* ---------- MyMemory live translation ---------- */
     var apiCache = {};
@@ -888,6 +978,14 @@
       var on = false;
       try { on = localStorage.getItem(STORAGE_NIGHT) === '1'; } catch (e) {}
       applyNight(on);
+    })();
+
+    // Prefill from a shared link (?w=...), so shared results open ready to view.
+    (function initFromUrl() {
+      try {
+        var q = new URLSearchParams(location.search).get('w');
+        if (q != null && q.trim()) srcEl.value = q.trim();
+      } catch (e) {}
     })();
 
     // first render
