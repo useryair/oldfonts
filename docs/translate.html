@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Noto+Sans+Hebrew&family=Noto+Sans&family=Noto+Sans+Arabic&family=Noto+Sans+Armenian&family=Noto+Sans+Georgian&family=Noto+Sans+Devanagari&family=Noto+Sans+SC&family=Noto+Sans+JP&family=Noto+Sans+KR&family=Noto+Sans+Ethiopic&family=Noto+Sans+Greek&family=Noto+Sans+Egyptian+Hieroglyphs&family=Noto+Sans+Ugaritic&family=Noto+Sans+Phoenician&family=Noto+Sans+Imperial+Aramaic&family=Noto+Sans+Palmyrene&family=Noto+Sans+Nabataean&family=Noto+Sans+Samaritan&family=Noto+Sans+Syriac&family=Noto+Sans+Old+South+Arabian&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Noto+Sans+Hebrew&family=Noto+Sans&family=Noto+Sans+Arabic&family=Noto+Sans+Armenian&family=Noto+Sans+Georgian&family=Noto+Sans+Devanagari&family=Noto+Sans+SC&family=Noto+Sans+JP&family=Noto+Sans+KR&family=Noto+Sans+Ethiopic&family=Noto+Sans+Greek&family=Noto+Sans+Egyptian+Hieroglyphs&family=Noto+Sans+Ugaritic&family=Noto+Sans+Phoenician&family=Noto+Sans+Imperial+Aramaic&family=Noto+Sans+Palmyrene&family=Noto+Sans+Nabataean&family=Noto+Sans+Samaritan&family=Noto+Sans+Syriac&family=Noto+Sans+Old+South+Arabian&family=Noto+Sans+Runic&family=Noto+Sans+Ogham&family=Noto+Sans+Tifinagh&family=Noto+Sans+Old+Persian&family=Noto+Sans+Glagolitic&display=swap" rel="stylesheet"/>
   <style>
     :root {
       --ink: #2c2620;
@@ -332,6 +332,37 @@
       'ט': 0x10A77, 'ז': 0x10A78, 'י': 0x10A7A, 'צ': 0x10A6E
     };
 
+    var RUNIC = { // Elder Futhark (U+16A0..) — phonetic
+      'א': 0x16A8, 'ב': 0x16D2, 'ג': 0x16B7, 'ד': 0x16DE, 'ה': 0x16BA, 'ו': 0x16A2,
+      'ז': 0x16C9, 'ח': 0x16BA, 'ט': 0x16CF, 'י': 0x16C1, 'כ': 0x16B2, 'ל': 0x16DA,
+      'מ': 0x16D7, 'נ': 0x16BE, 'ס': 0x16CB, 'ע': 0x16A8, 'פ': 0x16A0, 'צ': 0x16CB,
+      'ק': 0x16B2, 'ר': 0x16B1, 'ש': 0x16CB, 'ת': 0x16CF
+    };
+    var OGHAM = { // Ogham (U+1681..) — phonetic; wrapped in feather marks
+      'א': 0x1690, 'ב': 0x1681, 'ג': 0x168C, 'ד': 0x1687, 'ה': 0x1686, 'ו': 0x1692,
+      'ז': 0x168E, 'ח': 0x1686, 'ט': 0x1688, 'י': 0x1694, 'כ': 0x1689, 'ל': 0x1682,
+      'מ': 0x168B, 'נ': 0x1685, 'ס': 0x1684, 'פ': 0x169A, 'צ': 0x1684,
+      'ק': 0x168A, 'ר': 0x168F, 'ש': 0x1684, 'ת': 0x1688
+    };
+    var TIFINAGH = { // Neo-Tifinagh (U+2D30..) — near 1:1 Semitic phonetics
+      'א': 0x2D30, 'ב': 0x2D31, 'ג': 0x2D33, 'ד': 0x2D37, 'ה': 0x2D40, 'ו': 0x2D61,
+      'ז': 0x2D63, 'ח': 0x2D43, 'ט': 0x2D5F, 'י': 0x2D62, 'כ': 0x2D3D, 'ל': 0x2D4D,
+      'מ': 0x2D4E, 'נ': 0x2D4F, 'ס': 0x2D59, 'ע': 0x2D44, 'פ': 0x2D3C, 'צ': 0x2D5A,
+      'ק': 0x2D47, 'ר': 0x2D54, 'ש': 0x2D5B, 'ת': 0x2D5C
+    };
+    var OLDPERSIAN = { // Old Persian cuneiform (U+103A0..) — Ca signs (semi-syllabic approx)
+      'א': 0x103A0, 'ב': 0x103B5, 'ג': 0x103A5, 'ד': 0x103AE, 'ה': 0x103C3, 'ו': 0x103BA,
+      'ז': 0x103C0, 'ח': 0x103A7, 'ט': 0x103AB, 'י': 0x103B9, 'כ': 0x103A3, 'ל': 0x103BE,
+      'מ': 0x103B6, 'נ': 0x103B1, 'ס': 0x103BF, 'ע': 0x103A0, 'פ': 0x103B3, 'צ': 0x103C2,
+      'ק': 0x103A3, 'ר': 0x103BC, 'ש': 0x103C1, 'ת': 0x103AB
+    };
+    var GLAGOLITIC = { // Glagolitic (U+2C00..) — phonetic
+      'א': 0x2C00, 'ב': 0x2C01, 'ג': 0x2C03, 'ד': 0x2C04, 'ה': 0x2C18, 'ו': 0x2C02,
+      'ז': 0x2C08, 'ח': 0x2C18, 'ט': 0x2C15, 'י': 0x2C09, 'כ': 0x2C0D, 'ל': 0x2C0E,
+      'מ': 0x2C0F, 'נ': 0x2C10, 'ס': 0x2C14, 'ע': 0x2C00, 'פ': 0x2C12, 'צ': 0x2C1C,
+      'ק': 0x2C0D, 'ר': 0x2C13, 'ש': 0x2C1E, 'ת': 0x2C15
+    };
+
     /* ---------- Latin -> Hebrew consonants (route Latin input through Hebrew maps) ---------- */
     var LAT_HE_DI = { sh: 'ש', ch: 'ח', kh: 'ח', th: 'ת', ph: 'פ' };
     var LAT_HE = {
@@ -369,6 +400,11 @@
       if (scriptId === 'syriac') return SYRIAC[letter];
       if (scriptId === 'nabataean') return NABATAEAN[letter];
       if (scriptId === 'osa') return OSA[letter];
+      if (scriptId === 'runic') return RUNIC[letter];
+      if (scriptId === 'ogham') return OGHAM[letter];
+      if (scriptId === 'tifinagh') return TIFINAGH[letter];
+      if (scriptId === 'oldpersian') return OLDPERSIAN[letter];
+      if (scriptId === 'glagolitic') return GLAGOLITIC[letter];
       var base = ABJAD_BASE[scriptId];
       if (base != null) {
         var idx = HE_ORDER.indexOf(letter);
@@ -377,15 +413,24 @@
       return null;
     }
 
+    // Scripts that use a dedicated word separator instead of a plain space,
+    // and scripts whose text is traditionally wrapped in delimiter marks.
+    var SCRIPT_SPACE = { ogham: 0x1680, oldpersian: 0x103D0 }; // Ogham space / Old Persian word divider
+    var SCRIPT_WRAP = { ogham: [0x169B, 0x169C] };             // Ogham feather marks ᚛ … ᚜
+
     function transliterate(text, source, scriptId) {
       var heb = (source === 'he') ? text.replace(HE_MARKS, '') : latinToHebrew(text);
+      var spaceCh = (SCRIPT_SPACE[scriptId] != null) ? cp(SCRIPT_SPACE[scriptId]) : ' ';
       var out = '';
       for (var i = 0; i < heb.length; i++) {
         var ch = heb[i];
-        if (ch === ' ') { out += ' '; continue; }
+        if (ch === ' ') { out += spaceCh; continue; }
         var cpv = hebrewLetterToCp(ch, scriptId);
         if (cpv != null) out += cp(cpv);
       }
+      out = out.replace(/^\s+|\s+$/g, '');
+      var wrap = SCRIPT_WRAP[scriptId];
+      if (wrap && out) out = cp(wrap[0]) + out + cp(wrap[1]);
       return out;
     }
 
@@ -500,6 +545,16 @@
         kind: 'כתב עתיק · תעתיק', desc: 'כתב סורי (אַסְטְרַנְגֵּלָא) — ארמית של הנצרות המזרחית. ' + TRANSLIT_NOTE },
       { id: 'osa', he: 'דרום־ערבית', tag: 'תעתיק', type: 'translit', script: 'osa', font: "'Noto Sans Old South Arabian'", dir: 'ltr', ancient: true, note: 'מֻסְנַד',
         kind: 'כתב עתיק · תעתיק', desc: 'מֻסְנַד — כתב דרום־ערבי עתיק (סַבָּאִי/חִמְיָרִי). ' + TRANSLIT_NOTE },
+      { id: 'runic', he: 'רוּנוֹת (פוּתָרְק)', tag: 'תעתיק', type: 'translit', script: 'runic', font: "'Noto Sans Runic'", dir: 'ltr', ancient: true, note: 'נורדי · ויקינגים',
+        kind: 'כתב עתיק · תעתיק', desc: 'רוּנות הפוּתָרְק העתיק (Elder Futhark) — הכתב הגֶרְמָני־נורדי (~150–800 לספירה). לכל רוּנה שם ומשמעות (ᚠ שֶׁפַע, ᛉ הֲגָנָה). מהפופולריים לקעקוע. ' + TRANSLIT_NOTE },
+      { id: 'ogham', he: 'אוֹגַ׳ם', tag: 'תעתיק', type: 'translit', script: 'ogham', font: "'Noto Sans Ogham'", dir: 'ltr', ancient: true, note: 'קלטי · אירלנד',
+        kind: 'כתב עתיק · תעתיק', desc: 'אוֹגַ׳ם — כתב אירי עתיק (המאה ה־4) של שריטות סביב ציר מרכזי, נכתב בין סימני נוצה ᚛ ᚜. לכל אות מיוחס עץ. קו אלגנטי לקעקוע לאורך הזרוע. ' + TRANSLIT_NOTE },
+      { id: 'tifinagh', he: 'תיפינאע׳', tag: 'תעתיק', type: 'translit', script: 'tifinagh', font: "'Noto Sans Tifinagh'", dir: 'ltr', ancient: true, note: 'אמאזיע׳י · בֶּרְבֶּרִי',
+        kind: 'כתב עתיק · תעתיק', desc: 'תיפינאע׳ — כתב האמאזיע׳ (בֶּרְבֶּרִים) של צפון אפריקה, ששורשיו בכתב הלוב־ברברי העתיק. צורות גאומטריות של עיגולים, צלבים ונקודות — אידיאלי ללוגו. ' + TRANSLIT_NOTE },
+      { id: 'oldpersian', he: 'פרסי עתיק', tag: 'קירוב', type: 'translit', script: 'oldpersian', font: "'Noto Sans Old Persian'", dir: 'ltr', ancient: true, note: 'כתב יתדות · פרספוליס',
+        kind: 'כתב עתיק · קירוב', desc: 'כתב היתדות הפרסי־העתיק מכתובות דָּרְיָוֶשׁ בפֶּרְסֶפּוֹלִיס (~525 לפנה״ס). טריזים מונומנטליים. כתב חצי־הברתי (כל סימן = עיצור+תנועה), ולכן זהו קירוב פונטי. ' + TRANSLIT_NOTE },
+      { id: 'glagolitic', he: 'גלגוליטי', tag: 'תעתיק', type: 'translit', script: 'glagolitic', font: "'Noto Sans Glagolitic'", dir: 'ltr', ancient: true, note: 'סלאבי עתיק',
+        kind: 'כתב עתיק · תעתיק', desc: 'גלגוליטי — האלפבית הסלאבי העתיק ביותר, שחיבר הקדוש קִירִילוֹס (~863 לספירה). צורות עגולות ומעוטרות עם מראה כמעט מיסטי. ' + TRANSLIT_NOTE },
 
       { id: 'en', he: 'אנגלית', tag: 'תרגום', type: 'api', code: 'en', font: "'Noto Sans'", dir: 'ltr',
         kind: 'תרגום חי', desc: 'אנגלית · תרגום מכונה חי דרך MyMemory. עשוי להשתנות לפי הֶקְשֵׁר.' },
