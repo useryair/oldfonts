@@ -168,11 +168,9 @@
     .act:active { transform: translateY(1px); }
     .act.done { border-color: var(--bronze); color: var(--bronze-deep); background: rgba(163,112,76,0.09); }
     .card.ancient .act { border-color: var(--card-ancient-border); }
-    /* On desktop keep the actions subtle until hover; always visible on touch. */
-    @media (hover: hover) and (pointer: fine) {
-      .card .actions { opacity: 0; transition: opacity .15s; }
-      .card:hover .actions, .card:focus-within .actions { opacity: 1; }
-    }
+    /* Always visible, subtly, and fuller on hover/focus. */
+    .card .actions { opacity: 0.8; transition: opacity .15s; }
+    .card:hover .actions, .card:focus-within .actions { opacity: 1; }
 
     footer { text-align: center; font-size: 0.64rem; color: var(--muted); padding: 1.6rem 0.8rem 2.6rem; line-height: 1.6; }
     footer a { color: var(--bronze-deep); }
