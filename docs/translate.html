@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Noto+Sans+Hebrew&family=Noto+Sans&family=Noto+Sans+Arabic&family=Noto+Sans+Armenian&family=Noto+Sans+Georgian&family=Noto+Sans+Devanagari&family=Noto+Sans+SC&family=Noto+Sans+JP&family=Noto+Sans+KR&family=Noto+Sans+Ethiopic&family=Noto+Sans+Greek&family=Noto+Sans+Egyptian+Hieroglyphs&family=Noto+Sans+Ugaritic&family=Noto+Sans+Phoenician&family=Noto+Sans+Imperial+Aramaic&family=Noto+Sans+Palmyrene&family=Noto+Sans+Nabataean&family=Noto+Sans+Samaritan&family=Noto+Sans+Syriac&family=Noto+Sans+Old+South+Arabian&family=Noto+Sans+Runic&family=Noto+Sans+Ogham&family=Noto+Sans+Tifinagh&family=Noto+Sans+Old+Persian&family=Noto+Sans+Glagolitic&family=Noto+Sans+Cherokee&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Noto+Sans+Hebrew&family=Noto+Sans&family=Noto+Sans+Arabic&family=Noto+Sans+Armenian&family=Noto+Sans+Georgian&family=Noto+Sans+Devanagari&family=Noto+Sans+SC&family=Noto+Sans+JP&family=Noto+Sans+KR&family=Noto+Sans+Ethiopic&family=Noto+Sans+Greek&family=Noto+Sans+Egyptian+Hieroglyphs&family=Noto+Sans+Ugaritic&family=Noto+Sans+Phoenician&family=Noto+Sans+Imperial+Aramaic&family=Noto+Sans+Palmyrene&family=Noto+Sans+Nabataean&family=Noto+Sans+Samaritan&family=Noto+Sans+Syriac&family=Noto+Sans+Old+South+Arabian&family=Noto+Sans+Runic&family=Noto+Sans+Ogham&family=Noto+Sans+Tifinagh&family=Noto+Sans+Old+Persian&family=Noto+Sans+Glagolitic&family=Noto+Sans+Cherokee&family=Noto+Sans+Symbols+2&family=Noto+Sans+Deseret&family=Noto+Sans+Shavian&display=swap" rel="stylesheet"/>
   <style>
     :root {
       --ink: #2c2620;
@@ -172,6 +172,9 @@
     .card.selected { border-color: var(--bronze); box-shadow: 0 0 0 2px var(--bronze), 0 8px 20px var(--shadow); }
 
     [hidden] { display: none !important; }
+    .word .glyph { display: inline-block; width: 30px; height: 30px; vertical-align: middle; margin: 2px 3px; color: var(--bronze-deep); }
+    .word .glyph-sp { display: inline-block; width: 16px; }
+    .pop-word .glyph { width: 26px; height: 26px; }
 
     /* Sticky bulk action bar */
     #bulk-bar { position: fixed; inset-block-end: 0.7rem; inset-inline: 0; display: flex; justify-content: center; z-index: 900; pointer-events: none; }
@@ -407,6 +410,19 @@
       'ק': 0x2C0D, 'ר': 0x2C13, 'ש': 0x2C1E, 'ת': 0x2C15
     };
 
+    var DESERET = { // Deseret alphabet (U+10400..) — phonemic, Utah ~1850s
+      'א': 0x10408, 'ב': 0x10412, 'ג': 0x10418, 'ד': 0x10414, 'ה': 0x10410, 'ו': 0x1040E,
+      'ז': 0x1041E, 'ח': 0x10410, 'ט': 0x10413, 'י': 0x1040F, 'כ': 0x10417, 'ל': 0x10422,
+      'מ': 0x10423, 'נ': 0x10424, 'ס': 0x1041D, 'ע': 0x10408, 'פ': 0x10411, 'צ': 0x1041D,
+      'ק': 0x10417, 'ר': 0x10421, 'ש': 0x1041F, 'ת': 0x10413
+    };
+    var SHAVIAN = { // Shavian alphabet (U+10450..) — phonemic, 1960
+      'א': 0x10468, 'ב': 0x1045A, 'ג': 0x1045C, 'ד': 0x1045B, 'ה': 0x10463, 'ו': 0x10462,
+      'ז': 0x1045F, 'ח': 0x10463, 'ט': 0x10451, 'י': 0x10458, 'כ': 0x10452, 'ל': 0x10464,
+      'מ': 0x10465, 'נ': 0x1046F, 'ס': 0x10455, 'ע': 0x10468, 'פ': 0x10450, 'צ': 0x10455,
+      'ק': 0x10452, 'ר': 0x1046E, 'ש': 0x10456, 'ת': 0x10451
+    };
+
     /* ---------- Cherokee syllabary (U+13A0..) — CV syllables, needs vowels ----------
        19th-century indigenous-American script (Sequoyah). Best-effort: each Hebrew
        consonant becomes a Cherokee Ca syllable; a following mater lectionis (ו/י/א)
@@ -507,6 +523,40 @@
       return outWords.join('  /  ');
     }
 
+    /* ---------- Pigpen (Masonic) cipher — drawn as SVG glyphs (no font exists) ---------- */
+    function pigpenGlyph(ch) {
+      var idx = 'abcdefghijklmnopqrstuvwxyz'.indexOf(ch);
+      if (idx < 0) return null;
+      var paths = [], dot = false;
+      function line(x1, y1, x2, y2) { paths.push('M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2); }
+      if (idx < 18) {                       // two 3×3 grids (a–i, j–r with dot)
+        var li = idx % 9; dot = idx >= 9;
+        var row = Math.floor(li / 3), col = li % 3;
+        if (col >= 1) line(3, 3, 3, 21);    // left
+        if (col <= 1) line(21, 3, 21, 21);  // right
+        if (row >= 1) line(3, 3, 21, 3);    // top
+        if (row <= 1) line(3, 21, 21, 21);  // bottom
+      } else {                              // two X grids (s–v, w–z with dot)
+        var xi = idx - 18; dot = xi >= 4;
+        var pos = xi % 4;                   // 0 up, 1 right, 2 down, 3 left
+        if (pos === 0) { line(12, 12, 3, 3); line(12, 12, 21, 3); }
+        else if (pos === 1) { line(12, 12, 21, 3); line(12, 12, 21, 21); }
+        else if (pos === 2) { line(12, 12, 3, 21); line(12, 12, 21, 21); }
+        else { line(12, 12, 3, 3); line(12, 12, 3, 21); }
+      }
+      var circle = dot ? '<circle cx="12" cy="12" r="2.3" fill="currentColor" stroke="none"/>' : '';
+      return '<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="' + paths.join(' ') + '"/>' + circle + '</svg>';
+    }
+    function pigpenSvg(text, source) {
+      var s = romanizeForCode(text, source), out = '';
+      for (var i = 0; i < s.length; i++) {
+        if (s[i] === ' ') { out += '<span class="glyph-sp"></span>'; continue; }
+        var g = pigpenGlyph(s[i]);
+        if (g) out += g;
+      }
+      return out;
+    }
+
     /* ---------- Latin -> Hebrew consonants (route Latin input through Hebrew maps) ---------- */
     var LAT_HE_DI = { sh: 'ש', ch: 'ח', kh: 'ח', th: 'ת', ph: 'פ' };
     var LAT_HE = {
@@ -549,6 +599,8 @@
       if (scriptId === 'tifinagh') return TIFINAGH[letter];
       if (scriptId === 'oldpersian') return OLDPERSIAN[letter];
       if (scriptId === 'glagolitic') return GLAGOLITIC[letter];
+      if (scriptId === 'deseret') return DESERET[letter];
+      if (scriptId === 'shavian') return SHAVIAN[letter];
       var base = ABJAD_BASE[scriptId];
       if (base != null) {
         var idx = HE_ORDER.indexOf(letter);
@@ -779,10 +831,17 @@
       { id: 'cherokee', he: 'צֶ׳רוֹקִי', tag: 'תעתיק', type: 'translit', script: 'cherokee', font: "'Noto Sans Cherokee'", dir: 'ltr', ancient: true, note: 'ילידי־אמריקאי · המאה ה־19',
         kind: 'כתב ילידי־אמריקאי · תעתיק', desc: 'צֶ׳רוֹקִי — סִילַבַּרִי (כתב הברות) שהמציא סֶקוֹיָה עבור שפת הצֶ׳רוֹקִי (~1820). כתב ילידי־אמריקאי, לא עתיק. כל סימן הוא הברה (עיצור+תנועה). ' + TRANSLIT_NOTE },
 
+      { id: 'deseret', he: 'דֶּזֶרֶט', tag: 'תעתיק', type: 'translit', script: 'deseret', font: "'Noto Sans Deseret'", dir: 'ltr', ancient: true, note: 'אלפבית פונטי · יוטה ~1850',
+        kind: 'אלפבית פונטי · תעתיק', desc: 'דֶּזֶרֶט — אלפבית פונטי שיצרו המוֹרמונים ביוטה (~1850) ככתב חלופי לאנגלית. צורות עגולות וייחודיות. ' + TRANSLIT_NOTE },
+      { id: 'shavian', he: 'שָׁוויאני', tag: 'תעתיק', type: 'translit', script: 'shavian', font: "'Noto Sans Shavian'", dir: 'ltr', ancient: true, note: 'אלפבית פונטי · 1960',
+        kind: 'אלפבית פונטי · תעתיק', desc: 'שָׁוויאני — אלפבית פונטי שנוצר בעקבות צוואתו של המחזאי ג׳ורג׳ ברנרד שוֹו (1960), לאיות אנגלית לפי צליל. קווי ומינימליסטי. ' + TRANSLIT_NOTE },
+
       { id: 'braille', he: 'בְּרַיְל', tag: 'קוד', type: 'translit', script: 'braille', group: 'code', font: "'Noto Sans Symbols 2'", dir: 'ltr', note: 'כתב מישוש · נגישות',
         kind: 'קוד · תעתיק', desc: 'בְּרַיְל — כתב מישוש לעיוורים (לוּאִי בְּרַיְל, 1824). כל אות היא תבנית נקודות בתא 2×3. אהוב מאוד לתכשיטים ולקעקועים אישיים. כאן לפי אותיות לטיניות (תעתיק, לא תרגום).' },
       { id: 'morse', he: 'מוֹרְס', tag: 'קוד', type: 'translit', script: 'morse', group: 'code', font: "monospace", dir: 'ltr', note: 'נקודות וקווים',
         kind: 'קוד · תעתיק', desc: 'קוד מוֹרְס (סמואל מורס, ~1840) — כל אות כרצף של נקודות (•) וקווים (—). קלאסי ומינימליסטי לקעקוע ולתכשיט. כאן לפי אותיות לטיניות (תעתיק, לא תרגום).' },
+      { id: 'pigpen', he: 'פִּיגְפֶּן', tag: 'צופן', type: 'translit', script: 'pigpen', group: 'code', render: 'svg', svgFn: pigpenSvg, font: "inherit", dir: 'ltr', note: 'צופן מָסוֹני · גאומטרי',
+        kind: 'צופן חזותי', desc: 'צופן פִּיגְפֶּן (הצופן המָסוֹני) — כל אות היא קטע מתוך רשת או X, לעיתים עם נקודה. גאומטרי, נקי ואהוב מאוד לקעקוע וללוגו. כאן לפי אותיות לטיניות (צופן, לא תרגום).' },
 
       { id: 'en', he: 'אנגלית', tag: 'תרגום', type: 'api', code: 'en', font: "'Noto Sans'", dir: 'ltr',
         kind: 'תרגום חי', desc: 'אנגלית · תרגום מכונה חי דרך MyMemory. עשוי להשתנות לפי הֶקְשֵׁר.' },
@@ -890,6 +949,9 @@
       if (word.classList.contains('error')) {
         wEl.className = 'pop-word error';
         wEl.textContent = word.textContent;
+      } else if (word.querySelector && word.querySelector('svg')) {
+        wEl.className = 'pop-word';
+        wEl.innerHTML = word.innerHTML;
       } else {
         wEl.className = 'pop-word';
         wEl.textContent = word.textContent || '—';
@@ -947,16 +1009,30 @@
       return srcWord ? base + '?w=' + encodeURIComponent(srcWord) : base;
     }
     function copyCard(L, btn) {
+      if (L.render === 'svg') {
+        var sw = document.getElementById('src').value.trim();
+        if (!sw) { flash(btn, 'אין מה להעתיק'); return; }
+        copyText(shareUrlFor(sw)).then(function () { flash(btn, 'קישור הועתק'); })
+                                 .catch(function () { flash(btn, 'שגיאה'); });
+        return;
+      }
       var w = cardWordText(L);
       if (!w) { flash(btn, 'אין מה להעתיק'); return; }
       copyText(w).then(function () { flash(btn, 'הועתק'); })
                  .catch(function () { flash(btn, 'שגיאה'); });
     }
     function shareCard(L, btn) {
-      var w = cardWordText(L);
-      if (!w) { flash(btn, 'אין מה לשלוח'); return; }
       var srcWord = document.getElementById('src').value.trim();
       var url = shareUrlFor(srcWord);
+      if (L.render === 'svg') {
+        if (!srcWord) { flash(btn, 'אין מה לשלוח'); return; }
+        var vtext = srcWord + '  \u00b7  ' + L.he + ' (כתב חזותי — ראו בקישור)  |  מתרגם וְאָהַבְתָּ';
+        if (navigator.share) { navigator.share({ title: 'מתרגם וְאָהַבְתָּ', text: vtext, url: url }).catch(function () {}); }
+        else { copyText(vtext + '\n' + url).then(function () { flash(btn, 'הקישור הועתק'); }).catch(function () { flash(btn, 'שגיאה'); }); }
+        return;
+      }
+      var w = cardWordText(L);
+      if (!w) { flash(btn, 'אין מה לשלוח'); return; }
       var text = srcWord + ' ' + '\u2190' + ' ' + w + '  \u00b7  ' + L.he +
                  '  |  מתרגם וְאָהַבְתָּ';
       if (navigator.share) {
@@ -1230,6 +1306,10 @@
       el.classList.remove('error');
       el.textContent = text;
     }
+    function setWordHtml(el, html) {
+      el.classList.remove('loading', 'error');
+      el.innerHTML = html;
+    }
     function setLoading(el) {
       el.classList.remove('error');
       el.classList.add('loading');
@@ -1256,6 +1336,12 @@
           return;
         }
         if (L.type === 'translit') {
+          if (L.render === 'svg') {
+            var svg = L.svgFn(text, source);
+            if (svg) setWordHtml(el, svg);
+            else setWord(el, '', 'אין אותיות ניתנות לתעתיק');
+            return;
+          }
           var out = transliterate(text, source, L.script);
           if (out) setWord(el, out, null);
           else setWord(el, '', 'אין אותיות ניתנות לתעתיק');
