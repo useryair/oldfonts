@@ -168,8 +168,21 @@
     .act:hover { border-color: var(--bronze); background: rgba(163,112,76,0.2); }
     .act:active { transform: translateY(1px); }
     .act.done { border-color: var(--bronze); background: rgba(163,112,76,0.28); }
+    .act.sel.on { background: var(--bronze); color: #fff8ef; border-color: var(--bronze-deep); }
+    .card.selected { border-color: var(--bronze); box-shadow: 0 0 0 2px var(--bronze), 0 8px 20px var(--shadow); }
 
-    footer { text-align: center; font-size: 0.64rem; color: var(--muted); padding: 1.6rem 0.8rem 2.6rem; line-height: 1.6; }
+    /* Sticky bulk action bar */
+    #bulk-bar { position: fixed; inset-block-end: 0.7rem; inset-inline: 0; display: flex; justify-content: center; z-index: 900; pointer-events: none; }
+    #bulk-bar .inner {
+      pointer-events: auto; display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; justify-content: center;
+      background: var(--panel); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border); border-radius: 999px;
+      padding: 0.4rem 0.55rem; box-shadow: 0 8px 26px var(--shadow); max-width: 94vw;
+    }
+    #bulk-info { font-size: 0.72rem; color: var(--bronze-deep); font-weight: 700; padding-inline: 0.35rem; }
+    #bulk-bar .act { font-size: 0.72rem; padding: 0.38rem 0.8rem; }
+
+    footer { text-align: center; font-size: 0.64rem; color: var(--muted); padding: 1.6rem 0.8rem 4.8rem; line-height: 1.6; }
     footer a { color: var(--bronze-deep); }
 
     #lang-pop {
@@ -240,6 +253,15 @@
     <p class="pop-title"></p>
     <p class="pop-desc"></p>
     <p class="pop-word" dir="auto"></p>
+  </div>
+
+  <div id="bulk-bar">
+    <div class="inner">
+      <span id="bulk-info" hidden></span>
+      <button type="button" class="act" id="bulk-copy">העתק הכל</button>
+      <button type="button" class="act" id="bulk-share">שלח הכל</button>
+      <button type="button" class="act" id="bulk-clear" hidden>נקה</button>
+    </div>
   </div>
 
   <footer>
@@ -524,12 +546,86 @@
       return out;
     }
 
+    // Japanese Katakana (syllabary): spell a romanized string phonetically.
+    var KATA = {
+      a:'ア',i:'イ',u:'ウ',e:'エ',o:'オ',yi:'イ',
+      ka:'カ',ki:'キ',ku:'ク',ke:'ケ',ko:'コ',ga:'ガ',gi:'ギ',gu:'グ',ge:'ゲ',go:'ゴ',
+      sa:'サ',si:'シ',shi:'シ',su:'ス',se:'セ',so:'ソ',za:'ザ',zi:'ジ',ji:'ジ',zu:'ズ',ze:'ゼ',zo:'ゾ',
+      ta:'タ',ti:'チ',chi:'チ',tu:'ツ',tsu:'ツ',te:'テ',to:'ト',da:'ダ',de:'デ',do:'ド',
+      na:'ナ',ni:'ニ',nu:'ヌ',ne:'ネ',no:'ノ',ha:'ハ',hi:'ヒ',hu:'フ',fu:'フ',he:'ヘ',ho:'ホ',
+      fa:'ファ',fi:'フィ',fe:'フェ',fo:'フォ',va:'ヴァ',vi:'ヴィ',vu:'ヴ',ve:'ヴェ',vo:'ヴォ',
+      ba:'バ',bi:'ビ',bu:'ブ',be:'ベ',bo:'ボ',pa:'パ',pi:'ピ',pu:'プ',pe:'ペ',po:'ポ',
+      ma:'マ',mi:'ミ',mu:'ム',me:'メ',mo:'モ',ya:'ヤ',yu:'ユ',yo:'ヨ',
+      ra:'ラ',ri:'リ',ru:'ル',re:'レ',ro:'ロ',la:'ラ',li:'リ',lu:'ル',le:'レ',lo:'ロ',
+      wa:'ワ',wo:'ヲ',we:'ウェ',wi:'ウィ',
+      sha:'シャ',shu:'シュ',sho:'ショ',cha:'チャ',chu:'チュ',cho:'チョ',ja:'ジャ',ju:'ジュ',jo:'ジョ',n:'ン'
+    };
+    var KATA_CONS = { k:'ク',g:'グ',s:'ス',z:'ズ',t:'ト',d:'ド',f:'フ',b:'ブ',p:'プ',m:'ム',r:'ル',l:'ル',w:'ウ',y:'イ',v:'ヴ',j:'ジ',c:'ク',x:'クス',q:'ク' };
+    function translitKatakana(latin) {
+      var s = latin.toLowerCase(), out = '', i = 0, V = 'aeiou';
+      while (i < s.length) {
+        var ch = s[i];
+        if (ch === ' ') { out += '\u3000'; i++; continue; }
+        if (!/[a-z]/.test(ch)) { i++; continue; }
+        var t3 = s.substr(i, 3), t2 = s.substr(i, 2);
+        if (KATA[t3]) { out += KATA[t3]; i += 3; continue; }
+        if (KATA[t2]) { out += KATA[t2]; i += 2; continue; }
+        if (ch === 'h') { i++; continue; } // no lone/coda 'h' in Japanese
+        if (V.indexOf(ch) < 0) {
+          var nx = s[i + 1];
+          if (nx && V.indexOf(nx) >= 0 && KATA[ch + nx]) { out += KATA[ch + nx]; i += 2; continue; }
+          if (ch === 'n') { out += KATA.n; i++; continue; }
+          if (KATA_CONS[ch]) { out += KATA_CONS[ch]; i++; continue; }
+          i++; continue;
+        }
+        if (KATA[ch]) out += KATA[ch];
+        i++;
+      }
+      return out;
+    }
+
+    // Korean Hangul: compose syllable blocks from a romanized string (best-effort).
+    var HG_ONSET = { g:0,k:15,kk:1,kh:15,n:2,d:3,t:16,tt:4,th:16,r:5,l:5,m:6,b:7,p:17,pp:8,ph:17,s:9,ss:10,sh:9,z:12,j:12,jj:13,c:14,ch:14,ts:14,h:18,f:17,v:7,q:15,x:15 };
+    var HG_MED = { a:0,ae:1,ya:2,yae:3,eo:4,e:5,yeo:6,ye:7,o:8,wa:9,wae:10,oe:11,yo:12,u:13,wo:14,we:15,wi:16,yu:17,eu:18,ui:19,i:20,yi:20,wu:13 };
+    var HG_FIN = { g:1,k:1,n:4,d:7,t:7,l:8,r:8,m:16,b:17,p:17,s:19,ss:20,ng:22,j:22,ch:23 };
+    function translitHangul(latin) {
+      var s = latin.toLowerCase().replace(/[^a-z ]/g, ''), out = '', i = 0, V = 'aeiou', G = 'aeiouwy';
+      function isV(c) { return V.indexOf(c) >= 0; }
+      function okV(v) { if (!v.length) return false; for (var q = 0; q < v.length; q++) if (G.indexOf(v[q]) < 0) return false; return true; }
+      while (i < s.length) {
+        if (s[i] === ' ') { out += ' '; i++; continue; }
+        var c = s[i];
+        if (c === 'h' && !isV(s[i + 1])) { i++; continue; } // silent lone/coda 'h'
+        var ini = 11;
+        if (c === 'y' || c === 'w') { ini = 11; }
+        else {
+          var t2 = s.substr(i, 2);
+          if (!isV(c) && HG_ONSET[t2] != null) { ini = HG_ONSET[t2]; i += 2; }
+          else if (!isV(c) && HG_ONSET[c] != null) { ini = HG_ONSET[c]; i += 1; }
+          else if (!isV(c)) { ini = 11; i += 1; }
+        }
+        var med = 18, m3 = s.substr(i, 3), m2 = s.substr(i, 2), m1 = s.substr(i, 1);
+        if (HG_MED[m3] != null && okV(m3)) { med = HG_MED[m3]; i += 3; }
+        else if (HG_MED[m2] != null && okV(m2)) { med = HG_MED[m2]; i += 2; }
+        else if (HG_MED[m1] != null && okV(m1)) { med = HG_MED[m1]; i += 1; }
+        var fin = 0, nx = s[i];
+        if (nx !== undefined && nx !== ' ' && !isV(nx)) {
+          var after = s[i + 1];
+          if (after === undefined || after === ' ') { if (HG_FIN[nx] != null) { fin = HG_FIN[nx]; i++; } }
+        }
+        out += String.fromCharCode(0xAC00 + (ini * 21 + med) * 28 + fin);
+      }
+      return out;
+    }
+
     var FALLBACK = {
       el: function (s) { return translitAlpha(s, GK_DI, GK, true); },
       hy: function (s) { return translitAlpha(s, AR_DI, AR, false); },
       ka: function (s) { return translitAlpha(s, GE_DI, GE, false); },
       hi: translitDevanagari,
-      am: translitEthiopic
+      am: translitEthiopic,
+      ja: translitKatakana,
+      ko: translitHangul
     };
 
     /* ---------- language configuration ---------- */
@@ -622,6 +718,10 @@
 
       var actions = document.createElement('div');
       actions.className = 'actions';
+      var btnSel = document.createElement('button');
+      btnSel.type = 'button'; btnSel.className = 'act sel';
+      btnSel.textContent = 'בחר';
+      btnSel.setAttribute('aria-label', 'בחר ' + L.he);
       var btnCopy = document.createElement('button');
       btnCopy.type = 'button'; btnCopy.className = 'act act-copy';
       btnCopy.textContent = 'העתק';
@@ -630,18 +730,20 @@
       btnShare.type = 'button'; btnShare.className = 'act act-share';
       btnShare.textContent = 'שלח';
       btnShare.setAttribute('aria-label', 'שלח ' + L.he);
+      actions.appendChild(btnSel);
       actions.appendChild(btnCopy);
       actions.appendChild(btnShare);
       card.appendChild(actions);
 
       (isModern ? gridModern : gridAncient).appendChild(card);
       if (isModern) { nModern++; } else { nAncient++; }
-      cardEls[L.id] = { card: card, word: word, lang: L, note: note, baseNote: L.note || '' };
+      cardEls[L.id] = { card: card, word: word, lang: L, note: note, baseNote: L.note || '', selBtn: btnSel };
 
       card.addEventListener('mouseenter', function (e) { showPop(L, this, e); });
       card.addEventListener('mousemove', function (e) { positionPop(e); });
       card.addEventListener('mouseleave', hidePop);
       card.addEventListener('click', function (e) { showPop(L, this, e); });
+      btnSel.addEventListener('click', function (e) { e.stopPropagation(); toggleSelect(L, btnSel); });
       btnCopy.addEventListener('click', function (e) { e.stopPropagation(); copyCard(L, btnCopy); });
       btnShare.addEventListener('click', function (e) { e.stopPropagation(); shareCard(L, btnShare); });
     });
@@ -744,6 +846,83 @@
       }
     }
 
+    /* ---------- selection + bulk copy/share ---------- */
+    var selected = {};
+    var bulkBarInfo = document.getElementById('bulk-info');
+    var bulkCopyBtn = document.getElementById('bulk-copy');
+    var bulkShareBtn = document.getElementById('bulk-share');
+    var bulkClearBtn = document.getElementById('bulk-clear');
+    function selCount() { return Object.keys(selected).length; }
+    function updateBulkBar() {
+      var n = selCount();
+      bulkBarInfo.textContent = n ? ('נבחרו ' + n) : '';
+      bulkBarInfo.hidden = !n;
+      bulkClearBtn.hidden = !n;
+      bulkCopyBtn.textContent = n ? 'העתק נבחרים' : 'העתק הכל';
+      bulkShareBtn.textContent = n ? 'שלח נבחרים' : 'שלח הכל';
+    }
+    function toggleSelect(L, btn) {
+      if (selected[L.id]) {
+        delete selected[L.id];
+        cardEls[L.id].card.classList.remove('selected');
+        btn.textContent = 'בחר'; btn.classList.remove('on');
+      } else {
+        selected[L.id] = true;
+        cardEls[L.id].card.classList.add('selected');
+        btn.textContent = 'נבחר'; btn.classList.add('on');
+      }
+      updateBulkBar();
+    }
+    function clearSelection() {
+      Object.keys(selected).forEach(function (id) {
+        cardEls[id].card.classList.remove('selected');
+        var b = cardEls[id].selBtn;
+        if (b) { b.textContent = 'בחר'; b.classList.remove('on'); }
+      });
+      selected = {};
+      updateBulkBar();
+    }
+    function bulkTargets() {
+      var n = selCount();
+      return n ? Object.keys(selected) : LANGS.map(function (L) { return L.id; });
+    }
+    function collectLines(ids) {
+      var lines = [];
+      ids.forEach(function (id) {
+        var c = cardEls[id]; if (!c) return;
+        var w = cardWordText(c.lang);
+        if (!w || w === '\u2014') return;
+        lines.push(c.lang.he + ': ' + w);
+      });
+      return lines;
+    }
+    function bulkPayload() {
+      var srcWord = document.getElementById('src').value.trim();
+      var lines = collectLines(bulkTargets());
+      return { srcWord: srcWord, lines: lines };
+    }
+    bulkCopyBtn.addEventListener('click', function () {
+      var p = bulkPayload();
+      if (!p.lines.length) { flash(bulkCopyBtn, 'אין תוצאות'); return; }
+      var txt = p.srcWord + '\n\n' + p.lines.join('\n');
+      copyText(txt).then(function () { flash(bulkCopyBtn, 'הועתק'); })
+                   .catch(function () { flash(bulkCopyBtn, 'שגיאה'); });
+    });
+    bulkShareBtn.addEventListener('click', function () {
+      var p = bulkPayload();
+      if (!p.lines.length) { flash(bulkShareBtn, 'אין תוצאות'); return; }
+      var url = shareUrlFor(p.srcWord);
+      var txt = p.srcWord + '\n\n' + p.lines.join('\n') + '\n\nמתרגם וְאָהַבְתָּ';
+      if (navigator.share) {
+        navigator.share({ title: 'מתרגם וְאָהַבְתָּ', text: txt, url: url }).catch(function () {});
+      } else {
+        copyText(txt + '\n' + url).then(function () { flash(bulkShareBtn, 'הועתק'); })
+                                  .catch(function () { flash(bulkShareBtn, 'שגיאה'); });
+      }
+    });
+    bulkClearBtn.addEventListener('click', clearSelection);
+    updateBulkBar();
+
     /* ---------- MyMemory live translation ---------- */
     var apiCache = {};
     var currentToken = 0;
@@ -770,8 +949,8 @@
     // Consonant "skeleton" of a Hebrew word (drop vowels/matres lectionis) — used
     // to detect when an English result is just a romanization of the source.
     var HE_SKEL = {
-      'א': '', 'ב': 'b', 'ג': 'g', 'ד': 'd', 'ה': '', 'ו': '', 'ז': 'z',
-      'ח': 'h', 'ט': 't', 'י': '', 'כ': 'k', 'ך': 'k', 'ל': 'l', 'מ': 'm',
+      'א': '', 'ב': 'b', 'ג': 'g', 'ד': 'd', 'ה': '', 'ו': 'w', 'ז': 'z',
+      'ח': 'h', 'ט': 't', 'י': 'y', 'כ': 'k', 'ך': 'k', 'ל': 'l', 'מ': 'm',
       'ם': 'm', 'נ': 'n', 'ן': 'n', 'ס': 's', 'ע': '', 'פ': 'p', 'ף': 'p',
       'צ': 'ts', 'ץ': 'ts', 'ק': 'k', 'ר': 'r', 'ש': 'sh', 'ת': 't'
     };
@@ -781,17 +960,33 @@
       for (var i = 0; i < s.length; i++) {
         if (HE_SKEL.hasOwnProperty(s[i])) out += HE_SKEL[s[i]];
       }
-      return out.replace(/(.)\1+/g, '$1');
+      return out;
     }
     function latSkeleton(s) {
-      return String(s).toLowerCase().replace(/[^a-z]/g, '')
-        .replace(/[aeiou]/g, '').replace(/(.)\1+/g, '$1');
+      return String(s).toLowerCase().replace(/[^a-z]/g, '').replace(/[aeiou]/g, '');
     }
-    // Whether an English candidate is essentially the Hebrew source written in
-    // Latin letters (e.g. "שלום" -> "Shalom") rather than a real translation.
+    function lcsLen(a, b) {
+      var m = a.length, n = b.length;
+      if (!m || !n) return 0;
+      var dp = []; for (var k = 0; k <= n; k++) dp[k] = 0;
+      for (var i = 1; i <= m; i++) {
+        var prev = 0;
+        for (var j = 1; j <= n; j++) {
+          var tmp = dp[j];
+          dp[j] = (a.charAt(i - 1) === b.charAt(j - 1)) ? prev + 1 : Math.max(dp[j], dp[j - 1]);
+          prev = tmp;
+        }
+      }
+      return dp[n];
+    }
+    // Whether a Latin candidate is essentially the Hebrew source written in Latin
+    // letters (e.g. "שלום"->"Shalom", "עם ישראל חי"->"Am Yisrael Chai") rather than
+    // a real translation. Fuzzy: compares consonant skeletons via longest common
+    // subsequence, so it tolerates the vowels/spellings romanizations add.
     function isRomanizationOf(candidate, heText) {
-      var skel = heSkeleton(heText);
-      return skel.length >= 2 && latSkeleton(candidate) === skel;
+      var a = heSkeleton(heText), b = latSkeleton(candidate);
+      if (a.length < 2 || b.length < 2) return false;
+      return lcsLen(a, b) / Math.max(a.length, b.length) >= 0.72;
     }
     // Normalize a phrase for comparison: strip Hebrew niqqud/marks & punctuation,
     // collapse whitespace. Used to tell whether a TM match is for the exact query
@@ -825,10 +1020,16 @@
           var tr = m && m.translation;
           if (!tr || !re.test(tr) || isRomanizationOf(tr, text)) continue;
           if (wordCount(tr) > maxWords) continue;
+          if (normWords(m.segment || '') !== qNorm) continue; // real translation of THIS phrase
           var u = parseInt(m['usage-count'], 10) || 0;
           if (u > bestUsage) { bestUsage = u; best = tr; }
         }
         if (best) return { word: best.replace(/^[\s!.,;:]+|[\s!.,;:]+$/g, '').replace(/\s+/g, ' '), note: null };
+        // No real translation, only a romanization — show it, but say so honestly.
+        if (top && looksLatin(top) && isRomanizationOf(top, text)) {
+          return { word: top.replace(/^[\s!.,;:]+|[\s!.,;:]+$/g, '').replace(/\s+/g, ' '),
+                   note: '≈ תעתיק פונטי — לא נמצא תרגום' };
+        }
       }
 
       var chosen = null;
@@ -854,10 +1055,15 @@
       }
       if (chosen) return { word: chosen, note: null };
       // No candidate in the target script: fall back to a phonetic transliteration
-      // of the (romanized) result for scripts that support it.
+      // of the (romanized) result for scripts that support it (incl. Katakana/Hangul).
       if (top && FALLBACK[L.id] && looksLatin(top)) {
         var trx = FALLBACK[L.id](top);
-        if (trx) return { word: trx, note: '≈ תעתיק פונטי — לא ניתן לתרגום (שם/מילה)' };
+        if (trx) return { word: trx, note: '≈ תעתיק פונטי (אין תרגום — נכתב לפי הצליל)' };
+      }
+      // Non-Latin target but only a Latin romanization exists → don't show the
+      // misleading Latin (e.g. Chinese has no phonetic script). Be honest instead.
+      if (L.id !== 'en' && top && looksLatin(top)) {
+        return { word: '\u2014', note: 'אין תרגום זמין בכתב הזה — נסו מילה אחרת' };
       }
       if (top) return { word: top, note: null };
       return { empty: true };
