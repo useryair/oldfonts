@@ -627,10 +627,53 @@
       am: /[\u1200-\u135A]/
     };
 
-    function computeResult(L, data) {
+    // Consonant "skeleton" of a Hebrew word (drop vowels/matres lectionis) — used
+    // to detect when an English result is just a romanization of the source.
+    var HE_SKEL = {
+      'א': '', 'ב': 'b', 'ג': 'g', 'ד': 'd', 'ה': '', 'ו': '', 'ז': 'z',
+      'ח': 'h', 'ט': 't', 'י': '', 'כ': 'k', 'ך': 'k', 'ל': 'l', 'מ': 'm',
+      'ם': 'm', 'נ': 'n', 'ן': 'n', 'ס': 's', 'ע': '', 'פ': 'p', 'ף': 'p',
+      'צ': 'ts', 'ץ': 'ts', 'ק': 'k', 'ר': 'r', 'ש': 'sh', 'ת': 't'
+    };
+    function heSkeleton(s) {
+      s = String(s).replace(HE_MARKS, '');
+      var out = '';
+      for (var i = 0; i < s.length; i++) {
+        if (HE_SKEL.hasOwnProperty(s[i])) out += HE_SKEL[s[i]];
+      }
+      return out.replace(/(.)\1+/g, '$1');
+    }
+    function latSkeleton(s) {
+      return String(s).toLowerCase().replace(/[^a-z]/g, '')
+        .replace(/[aeiou]/g, '').replace(/(.)\1+/g, '$1');
+    }
+    // Whether an English candidate is essentially the Hebrew source written in
+    // Latin letters (e.g. "שלום" -> "Shalom") rather than a real translation.
+    function isRomanizationOf(candidate, heText) {
+      var skel = heSkeleton(heText);
+      return skel.length >= 2 && latSkeleton(candidate) === skel;
+    }
+
+    function computeResult(L, data, text, source) {
       var top = data && data.responseData && data.responseData.translatedText;
       if (top && /MYMEMORY WARNING|QUERY LENGTH LIMIT|LIMIT REACHED/i.test(top)) return { rate: true };
       var re = SCRIPT_RE[L.id];
+
+      // English target from a Hebrew source: MyMemory often returns a
+      // transliteration ("Shalom") as the top match instead of a translation.
+      // Prefer a real English word — the most-used non-transliteration match.
+      if (L.id === 'en' && source === 'he' && re && data && data.matches) {
+        var best = null, bestUsage = -1;
+        for (var j = 0; j < data.matches.length; j++) {
+          var m = data.matches[j];
+          var tr = m && m.translation;
+          if (!tr || !re.test(tr) || isRomanizationOf(tr, text)) continue;
+          var u = parseInt(m['usage-count'], 10) || 0;
+          if (u > bestUsage) { bestUsage = u; best = tr; }
+        }
+        if (best) return { word: best.replace(/^[\s!.,;:]+|[\s!.,;:]+$/g, '').replace(/\s+/g, ' '), note: null };
+      }
+
       var chosen = null;
       if (top && re && re.test(top)) chosen = top;
       if (!chosen && re && data && data.matches) {
@@ -663,7 +706,7 @@
         encodeURIComponent(text) + '&langpair=' + encodeURIComponent(source + '|' + L.code);
       fetch(url).then(function (r) { return r.json(); }).then(function (data) {
         if (token !== currentToken) return; // stale
-        var res = computeResult(L, data);
+        var res = computeResult(L, data, text, source);
         if (res.rate) { setWord(wordEl, '', 'הוגבל קצב הבקשות — נסו שוב עוד רגע'); return; }
         if (res.empty) { setWord(wordEl, '', 'לא נמצא תרגום'); return; }
         apiCache[key] = res;
